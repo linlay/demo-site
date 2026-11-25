@@ -1,0 +1,168 @@
+.control {
+  display: inline-flex;
+  width: 100%;
+  min-width: 0;
+}
+
+.control .trigger {
+  width: 100%;
+  min-width: 0;
+  height: var(--compact-control-height);
+  min-height: var(--compact-control-height);
+  padding: 0 var(--compact-field-padding);
+  border-color: var(--color-border-soft);
+  border-radius: var(--compact-control-radius);
+  background: var(--color-glass-field);
+  box-shadow: none;
+}
+
+.control .trigger:where(:not(:has(input:disabled))):hover {
+  border-color: var(--color-border-control);
+  background: var(--color-glass-field-hover);
+}
+
+.control .trigger:focus-within { border-color: var(--color-primary-border); }
+.control .trigger:has(input[aria-invalid='true']) { border-color: var(--color-red-primary); }
+:global(:root:not([data-input-modality='pointer'])) .control .trigger:has(input:focus-visible) {
+  outline: 2px solid var(--color-blue-primary);
+  outline-offset: 2px;
+}
+.control .trigger:has(input:disabled) {
+  background: var(--color-bg-surface-subtle);
+  opacity: .56;
+}
+
+.control input.input,
+.control input.input:focus,
+.control input.input:hover {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: var(--compact-control-font-size);
+  line-height: var(--compact-control-line-height);
+  opacity: 1;
+  outline: none;
+}
+
+.control .icon {
+  color: var(--color-text-muted);
+  font-size: 16px;
+}
+
+.popup {
+  --calendar-width: min(278px, calc(100dvw - 26px));
+}
+
+.popup .popupSurface {
+  max-width: calc(100dvw - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--compact-control-radius);
+  background: var(--color-bg-surface-elevated);
+  color: var(--color-text-primary);
+}
+
+@supports (backdrop-filter: blur(20px)) {
+  .popup .popupSurface {
+    background: var(--color-bg-glass);
+    backdrop-filter: blur(20px) saturate(115%);
+  }
+}
+
+.popup .popupSurface :global(.ant-picker-panel) {
+  background: transparent;
+}
+
+.popup .popupSurface :is(
+  :global(.ant-picker-date-panel),
+  :global(.ant-picker-month-panel),
+  :global(.ant-picker-year-panel),
+  :global(.ant-picker-decade-panel)
+) {
+  width: var(--calendar-width);
+}
+
+.popup .popupSurface .calendarBody {
+  padding: 12px;
+}
+
+.popup .calendarContent {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.popup .calendarCell {
+  min-width: 0;
+  height: 32px;
+  padding: 0;
+}
+
+.popup .calendarCell :global(.ant-picker-cell-inner) {
+  display: inline-grid;
+  width: calc(100% - 2px);
+  min-width: 0;
+  height: 30px;
+  place-items: center;
+}
+
+.popup .calendarCell:global(.ant-picker-cell-in-view):global(.ant-picker-cell-selected) :global(.ant-picker-cell-inner) {
+  color: var(--color-primary-strong);
+  background: var(--color-primary-soft);
+}
+
+.keyboardDay {
+  display: grid;
+  width: 100%;
+  place-items: center;
+}
+
+.keyboardDay :global(.ant-picker-cell-inner) {
+  outline: 2px solid var(--color-primary-border);
+  outline-offset: -2px;
+}
+
+.announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .popup:global(.ant-picker-dropdown) {
+    inset-inline: 0 !important;
+    width: max-content;
+    max-width: calc(100dvw - 24px);
+    margin-inline: auto;
+  }
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  .control .icon { font-size: 18px; }
+  .popup {
+    --calendar-width: min(342px, calc(100dvw - 26px));
+  }
+  .popup .popupSurface .calendarBody {
+    padding: 8px;
+  }
+  .popup .calendarCell,
+  .popup .calendarCell :global(.ant-picker-cell-inner) {
+    min-height: 44px;
+    height: 44px;
+  }
+  .popupWithTime .popupSurface :global(.ant-picker-datetime-panel) {
+    flex-direction: column;
+  }
+  .popupWithTime .popupSurface :global(.ant-picker-time-panel) {
+    width: 100%;
+    border-inline-start: 0;
+  }
+}

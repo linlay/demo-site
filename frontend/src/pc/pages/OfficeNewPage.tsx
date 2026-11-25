@@ -19,6 +19,7 @@ import { AdminService, type ResourceReserveInput } from '../service/adminService
 import { ProjectCollabService, type ProjectCreateInput } from '../service/projectCollabService';
 import { ItService, type AccessRequestInput } from '../service/itService';
 import { ReportArchiveService, type ReportGenerateInput } from '../service/reportArchiveService';
+import { DateField } from '../components/DateField';
 import styles from './BusinessScenePage.module.css';
 
 type FormId = 'O04' | 'O05' | 'O12' | 'O13' | 'O14' | 'O15' | 'O16';
@@ -129,21 +130,24 @@ export default function OfficeNewPage({ repository, scenarioId }: { repository: 
 
   function change(field: string, value: string | string[]): void { setValues((before) => ({ ...before, [field]: value })); }
   return <section className={styles.page} aria-label={spec.title}>
-    <p>请逐项填写业务信息。发起人使用右上角的当前账户，提交后进入新事项详情。</p>
     {spec.fields.filter((field) => field.key !== 'actorId').map((field) => {
       const options = choices(repository, scenarioId, field.key);
       if (field.kind === 'multi') return <fieldset key={field.key}><legend>{field.label}（必选）</legend>{options.map((option) => <label key={option.id}><input type="checkbox" checked={many(values, field.key).includes(option.id)} onChange={() => change(field.key, many(values, field.key).includes(option.id) ? many(values, field.key).filter((id) => id !== option.id) : [...many(values, field.key), option.id])} /> {option.label}（{option.id}）</label>)}</fieldset>;
       return <label key={field.key}>{field.label}{options.length ? <select value={text(values, field.key)} onChange={(event) => change(field.key, event.target.value)}><option value="">请选择</option>{options.map((option) => <option key={option.id} value={option.id}>{option.label}（{option.id}）</option>)}</select>
         : field.kind === 'textarea' ? <textarea value={text(values, field.key)} onChange={(event) => change(field.key, event.target.value)} rows={3} />
-          : <input type={field.kind ?? 'text'} value={text(values, field.key)} onChange={(event) => change(field.key, event.target.value)} />}</label>;
+          : field.kind === 'date' || field.kind === 'datetime-local'
+            ? <DateField withTime={field.kind === 'datetime-local'} value={text(values, field.key)} onChange={(value) => change(field.key, value)} />
+            : <input type={field.kind ?? 'text'} value={text(values, field.key)} onChange={(event) => change(field.key, event.target.value)} />}</label>;
     })}
-    {scenarioId === 'O05' && <button type="button" disabled={!['actorId', 'participantIds', 'resourceId', 'startAt', 'endAt'].every((field) => field === 'participantIds' ? many(values, field).length > 0 : !!text(values, field))} onClick={() => {
-      try {
-        const result = new MeetingService(repository).availability({ actorId: text(values, 'actorId'), participantIds: many(values, 'participantIds'), resourceId: text(values, 'resourceId'), startAt: timestamp(text(values, 'startAt')), endAt: timestamp(text(values, 'endAt')) });
-        setMessage(result.available ? '所选时段可预约。' : '所选时段存在冲突，请调整。');
-      } catch (error) { setMessage(error instanceof Error ? error.message : '查询失败。'); }
-    }}>查询空闲</button>}
-    <button type="button" disabled={!ready} onClick={() => { try { const args = spec.build(values); const errors = spec.validate(repository, args); if (errors.length) { setMessage(errors.flatMap((error) => error.messages).join('；')); return; } spec.invoke(repository, args); setMessage('已提交，正在打开事项详情。'); } catch (error) { setMessage(error instanceof Error ? error.message : '提交失败。'); } }}>提交</button>
-    <p role="status">{message}</p>
+    <div className={styles.formActions}>
+      {scenarioId === 'O05' && <button type="button" disabled={!['actorId', 'participantIds', 'resourceId', 'startAt', 'endAt'].every((field) => field === 'participantIds' ? many(values, field).length > 0 : !!text(values, field))} onClick={() => {
+        try {
+          const result = new MeetingService(repository).availability({ actorId: text(values, 'actorId'), participantIds: many(values, 'participantIds'), resourceId: text(values, 'resourceId'), startAt: timestamp(text(values, 'startAt')), endAt: timestamp(text(values, 'endAt')) });
+          setMessage(result.available ? '所选时段可预约。' : '所选时段存在冲突，请调整。');
+        } catch (error) { setMessage(error instanceof Error ? error.message : '查询失败。'); }
+      }}>查询空闲</button>}
+      <button type="button" disabled={!ready} onClick={() => { try { const args = spec.build(values); const errors = spec.validate(repository, args); if (errors.length) { setMessage(errors.flatMap((error) => error.messages).join('；')); return; } spec.invoke(repository, args); setMessage('已提交，正在打开事项详情。'); } catch (error) { setMessage(error instanceof Error ? error.message : '提交失败。'); } }}>提交</button>
+    </div>
+    {message && <p role="status">{message}</p>}
   </section>;
 }

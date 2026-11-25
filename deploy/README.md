@@ -1,11 +1,11 @@
 # singapore02 部署
 
-站点：https://demo-site.zenmind.cc 。当前发布：`aa1702f-demo-site-20261016.1`（包含业务更新 `9ec8a43` 及生成目录同步 `aa1702f`，均已推送至 GitHub main；审批中心、六人粗职责与个人队列已上线，MCP 默认完整授权仍为 11 个基础工具）。GitHub 仓库为 [linlay/demo-site](https://github.com/linlay/demo-site)。
+站点为 https://demo-site.zenmind.cc 。当前发布为 `a26ed36-ui-4fabb7e7-20261125.2`，包含浅色控件白底修正，沿用 `aa1702f` 的后端二进制。发布包基于 `a26ed36` 的本地工作区构建，完整源码指纹见发布清单。GitHub 仓库为 [linlay/demo-site](https://github.com/linlay/demo-site)。
 
 公网 MCP：`https://demo-site.zenmind.cc/mcp`，支持 OAuth + PKCE 和手动 Bearer Token；默认完整授权提供 11 个基础工具，显式受限授权按 Scope 显示工具；重置工具关闭。登录入口为 `https://demo-site.zenmind.cc/api/v1/mcp/connect`，公开演示用户名和密码为 **demo / demo**。
 
 - 服务器根目录：`/docker/demo-site`，仅保存发布产物、配置和持久数据，没有 Git 源码检出
-- 构建产物：`releases/aa1702f-demo-site-20261016.1`（前后端重新构建，含 release.json 与 deployment-receipt.json）；Docker 镜像：`demo-site:aa1702f-demo-site-20261016.1`
+- 构建产物为 `releases/a26ed36-ui-4fabb7e7-20261125.2`，含 `release.json`、`SHA256SUMS`、`deployment-receipt.json` 和 `管理系统设计规范.md`。Docker 镜像为 `demo-site:a26ed36-ui-4fabb7e7-20261125.2`。
 - Compose：`/docker/demo-site/compose.yaml`；`.env` 指定 `AWCP_RELEASE`
 - 容器：`demo-site-app-1`，自动重启；仅映射 `127.0.0.1:11983:2181`
 - SQLite：`/docker/demo-site/data/awcp.sqlite`，目录归 UID/GID 65532 所有，独立于镜像持久化
@@ -32,6 +32,18 @@ curl -fsS https://demo-site.zenmind.cc/healthz
 ```
 
 当前演示版本未接入 Go 的业务仍使用浏览器 repository，部署并不表示全部业务已经迁移到 SQLite。
+
+## 2026-11-25 浅色控件背景修正
+
+**实施。** 浅色输入框、下拉框、日期选择器和文本域改用 55% 不透明度的白底，悬停使用 80%，保留 1px 淡边框。发布目录保存了修订后的规范。备份位于 `/docker/backups/demo-site/20261125T075413Z-before-light-controls.mZ8qAY`，上一版镜像可用于回滚。
+
+**验证。** SQLite 备份通过 `PRAGMA quick_check`。候选容器在正式安全参数下通过预检。正式容器、公网健康接口和 7 条页面路由已核对。从本机复核了公网 HTML、主 JavaScript、控件样式分包和主题 SVG 共 11 项资源的 SHA-256。
+
+## 2026-11-25 紧凑界面发布
+
+**实施。** 发布紧凑筛选栏、表格和表单样式，浅色及深色控件默认使用 1px 淡边框。使用已经验证的前端构建，并复用上一版后端二进制。在线 SQLite 备份和 Compose 配置保存在 `/docker/backups/demo-site/20261125T072719Z-before-ui.F78Fdo`。旧镜像保留，可通过 `AWCP_RELEASE` 回到上一版。
+
+**验证。** 备份通过 `PRAGMA quick_check`，包含 11 条迁移记录。首次切换因后端二进制执行权限失败，自动恢复上一版。修正打包权限后，候选容器以和正式服务一致的只读根文件系统及安全参数通过预检。正式容器的镜像 ID、内网与公网健康检查均已核对。首页、站内导航、分析、工作台、审批中心、新建审批及差旅路由返回 200，HTML、主 JavaScript 和两个主题 SVG 的 SHA-256 与发布清单一致。
 
 ## 2026-10-16 审批中心与六人队列发布
 

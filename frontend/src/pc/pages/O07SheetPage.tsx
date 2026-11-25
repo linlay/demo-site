@@ -18,6 +18,7 @@ import {
   type SheetPatchInput,
   type SheetQueryInput
 } from '../service/sheetService';
+import { businessStatusLabel } from './businessScene';
 import styles from './O07SheetPage.module.css';
 
 const FILTER = {
@@ -174,131 +175,142 @@ export default function O07SheetPage({ repository }: { repository: DemoRepositor
 
   return (
     <section className={styles.page} aria-label="表格与数据处理">
-
-
-      <p>筛选排序分页、原子批量编辑、导入预检和 CSV 导出。</p>
       <div className={styles.panel}>
         <h2>筛选与分页</h2>
         <div className={styles.grid}>
-          <label htmlFor="o07-keyword">关键词</label>
-          <input
-            id="o07-keyword"
-            value={keyword}
-            onChange={(event) => {
-              setKeyword(event.target.value);
-              setPage(1);
-            }}
-          />
-          <label htmlFor="o07-department">部门</label>
-          <select
-            id="o07-department"
-            value={departmentId ?? ''}
-            onChange={(event) => {
-              setDepartmentId(event.target.value || null);
-              setPage(1);
-            }}
-          >
-            <option value="">全部部门</option>
-            {service.departments().map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-          <label htmlFor="o07-status">状态</label>
-          <select
-            id="o07-status"
-            value={status ?? ''}
-            onChange={(event) => {
-              setStatus((event.target.value || null) as typeof status);
-              setPage(1);
-            }}
-          >
-            <option value="">全部状态</option>
-            <option value="draft">草稿</option>
-            <option value="confirmed">已确认</option>
-          </select>
-          <label htmlFor="o07-min">最低金额（分）</label>
-          <input
-            id="o07-min"
-            type="number"
-            min="0"
-            value={minAmount}
-            onChange={(event) => {
-              setMinAmount(event.target.value);
-              setPage(1);
-            }}
-          />
-          <label htmlFor="o07-sort">排序</label>
-          <select
-            id="o07-sort"
-            value={`${sortBy}:${sortDirection}`}
-            onChange={(event) => {
-              const [field, direction] = event.target.value.split(':');
-              setSortBy(field as typeof sortBy);
-              setSortDirection(direction as typeof sortDirection);
-              setPage(1);
-            }}
-          >
-            <option value="id:asc">ID 升序</option>
-            <option value="id:desc">ID 降序</option>
-            <option value="amountCents:asc">金额升序</option>
-            <option value="amountCents:desc">金额降序</option>
-          </select>
-          <label htmlFor="o07-page-size">每页</label>
-          <select
-            id="o07-page-size"
-            value={pageSize}
-            onChange={(event) => {
-              setPageSize(Number(event.target.value));
-              setPage(1);
-            }}
-          >
-            <option value={2}>2 行</option>
-            <option value={3}>3 行</option>
-            <option value={5}>5 行</option>
-          </select>
+          <div className={styles.field}>
+            <label htmlFor="o07-keyword">关键词</label>
+            <input
+              id="o07-keyword"
+              value={keyword}
+              onChange={(event) => {
+                setKeyword(event.target.value);
+                setPage(1);
+              }}
+            />
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="o07-department">部门</label>
+            <select
+              id="o07-department"
+              value={departmentId ?? ''}
+              onChange={(event) => {
+                setDepartmentId(event.target.value || null);
+                setPage(1);
+              }}
+            >
+              <option value="">全部部门</option>
+              {service.departments().map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="o07-status">状态</label>
+            <select
+              id="o07-status"
+              value={status ?? ''}
+              onChange={(event) => {
+                setStatus((event.target.value || null) as typeof status);
+                setPage(1);
+              }}
+            >
+              <option value="">全部状态</option>
+              <option value="draft">草稿</option>
+              <option value="confirmed">已确认</option>
+            </select>
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="o07-min">最低金额（分）</label>
+            <input
+              id="o07-min"
+              type="number"
+              min="0"
+              value={minAmount}
+              onChange={(event) => {
+                setMinAmount(event.target.value);
+                setPage(1);
+              }}
+            />
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="o07-sort">排序</label>
+            <select
+              id="o07-sort"
+              value={`${sortBy}:${sortDirection}`}
+              onChange={(event) => {
+                const [field, direction] = event.target.value.split(':');
+                setSortBy(field as typeof sortBy);
+                setSortDirection(direction as typeof sortDirection);
+                setPage(1);
+              }}
+            >
+              <option value="id:asc">ID 升序</option>
+              <option value="id:desc">ID 降序</option>
+              <option value="amountCents:asc">金额升序</option>
+              <option value="amountCents:desc">金额降序</option>
+            </select>
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="o07-page-size">每页</label>
+            <select
+              id="o07-page-size"
+              value={pageSize}
+              onChange={(event) => {
+                setPageSize(Number(event.target.value));
+                setPage(1);
+              }}
+            >
+              <option value={2}>2 行</option>
+              <option value={3}>3 行</option>
+              <option value={5}>5 行</option>
+            </select>
+          </div>
         </div>
         <p>
           筛选后共 {result.total} 行；第 {result.page} 页 / 共 {result.totalPages} 页；当前页 {visible.length} 行。
         </p>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th>选择</th>
-              <th>ID</th>
-              <th>部门</th>
-              <th>名称</th>
-              <th>金额（分）</th>
-              <th>状态</th>
-              <th>版本</th>
-            </tr>
-          </thead>
-          <tbody>
-            {visible.map((row) => (
-              <tr key={row.id}>
-                <td>
-                  <input
-                    type="checkbox"
-                    aria-label={`选择 ${row.id}`}
-                    checked={selectedIds.includes(row.id)}
-                    onChange={(event) =>
-                      setSelectedIds((ids) =>
-                        event.target.checked ? [...ids, row.id] : ids.filter((id) => id !== row.id)
-                      )
-                    }
-                  />
-                </td>
-                <td>{row.id}</td>
-                <td>{row.departmentId}</td>
-                <td>{row.label}</td>
-                <td>{row.amountCents}</td>
-                <td>{row.status}</td>
-                <td>{row.businessVersion}</td>
+        <div className={styles.tableScroll} role="region" aria-label="筛选结果" tabIndex={0}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th>选择</th>
+                <th>ID</th>
+                <th>部门</th>
+                <th>名称</th>
+                <th>金额（分）</th>
+                <th>状态</th>
+                <th>版本</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {visible.map((row) => (
+                <tr key={row.id}>
+                  <td>
+                    <input
+                      type="checkbox"
+                      aria-label={`选择 ${row.id}`}
+                      checked={selectedIds.includes(row.id)}
+                      onChange={(event) =>
+                        setSelectedIds((ids) =>
+                          event.target.checked ? [...ids, row.id] : ids.filter((id) => id !== row.id)
+                        )
+                      }
+                    />
+                  </td>
+                  <td>{row.id}</td>
+                  <td>{row.departmentId}</td>
+                  <td>{row.label}</td>
+                  <td>{row.amountCents}</td>
+                  <td>{businessStatusLabel(row.status)}</td>
+                  <td>{row.businessVersion}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         <div className={styles.actions}>
           <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>
             上一页
@@ -310,28 +322,30 @@ export default function O07SheetPage({ repository }: { repository: DemoRepositor
       </div>
       <div className={styles.panel}>
         <h2>批量编辑</h2>
-        <p>勾选当前页行，设置共同金额和状态；每行名称保持原值。全部校验通过后一起写入。</p>
+        <p>勾选要编辑的行，再填写金额和状态。</p>
         <div className={styles.grid}>
-
-
-          <label htmlFor="o07-patch-amount">新金额（分）</label>
-          <input
-            id="o07-patch-amount"
-            type="number"
-            min="0"
-            value={patchAmount}
-            onChange={(event) => setPatchAmount(event.target.value)}
-          />
-          <label htmlFor="o07-patch-status">新状态</label>
-          <select
-            id="o07-patch-status"
-            value={patchStatus}
-            onChange={(event) => setPatchStatus(event.target.value as typeof patchStatus)}
-          >
-            <option value="">请选择状态</option>
-            <option value="draft">草稿</option>
-            <option value="confirmed">已确认</option>
-          </select>
+          <div className={styles.field}>
+            <label htmlFor="o07-patch-amount">新金额（分）</label>
+            <input
+              id="o07-patch-amount"
+              type="number"
+              min="0"
+              value={patchAmount}
+              onChange={(event) => setPatchAmount(event.target.value)}
+            />
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="o07-patch-status">新状态</label>
+            <select
+              id="o07-patch-status"
+              value={patchStatus}
+              onChange={(event) => setPatchStatus(event.target.value as typeof patchStatus)}
+            >
+              <option value="">请选择状态</option>
+              <option value="draft">草稿</option>
+              <option value="confirmed">已确认</option>
+            </select>
+          </div>
         </div>
         <div className={styles.actions}>
           <button

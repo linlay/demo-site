@@ -1,0 +1,52 @@
+.control:global(.ant-select) {
+  width: 100%;
+  min-width: 0;
+  height: var(--compact-control-height);
+  padding-inline: var(--compact-field-padding);
+  border-color: var(--color-border-soft);
+  border-radius: var(--compact-control-radius);
+  background: var(--color-glass-field);
+  box-shadow: none;
+  font-size: var(--compact-control-font-size);
+}
+
+.control:global(.ant-select):hover {
+  border-color: var(--color-border-control);
+  background: var(--color-glass-field-hover);
+}
+
+.control:global(.ant-select):focus-within { border-color: var(--color-primary-border); box-shadow: none; }
+:global(:root:not([data-input-modality='pointer'])) .control:global(.ant-select):has(:focus-visible) {
+  outline: 2px solid var(--color-blue-primary);
+  outline-offset: 2px;
+}
+
+.popup:global(.ant-select-dropdown) {
+  max-width: calc(100vw - 24px);
+  padding: 4px;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--compact-control-radius);
+  background: var(--color-bg-surface-elevated);
+}
+
+@supports (backdrop-filter: blur(20px)) {
+  .popup:global(.ant-select-dropdown) {
+    background: var(--color-bg-glass);
+    backdrop-filter: blur(20px) saturate(115%);
+  }
+}
+
+.popup .option {
+  min-height: var(--compact-button-height);
+  margin-bottom: 2px;
+  align-items: center;
+  color: var(--color-text-primary);
+}
+
+.popup .option :global(.ant-select-item-option-content) {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.popup .option:global(.ant-select-item-option-selected) { background: var(--color-primary-soft); }
+.popup .option:global(.ant-select-item-option-active) { background: var(--color-glass-hover); }

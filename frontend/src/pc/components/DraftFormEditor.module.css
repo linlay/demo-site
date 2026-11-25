@@ -1,11 +1,11 @@
 .form {
   display: grid;
-  gap: 0.65rem;
+  gap: 12px;
   min-width: 0;
   padding: 1rem;
-  border: 1px solid #d6e0e9;
-  border-radius: 0.5rem;
-  background: #fff;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--compact-panel-radius);
+  background: var(--color-bg-surface);
 }
 
 .form h2,
@@ -15,36 +15,39 @@
 }
 
 .form input[type='number'] {
-  max-width: 16rem;
-  padding: 0.45rem;
-  border: 1px solid #9fb3c8;
-  border-radius: 0.3rem;
+  width: min(16rem, 100%);
 }
 
-.form button {
+.form button[type='submit'] {
   justify-self: start;
-  padding: 0.55rem 1rem;
-  border: 0;
-  border-radius: 0.3rem;
-  color: #fff;
-  background: #164e7a;
-  cursor: pointer;
+  border-color: transparent;
+  color: var(--color-primary-strong);
+  background: var(--color-primary-soft);
 }
 
-.form button:disabled {
-  opacity: 0.55;
-  cursor: default;
+.form button[type='submit']:hover:not(:disabled) {
+  background: var(--color-primary-soft-hover);
+}
+
+.form button[type='submit']:active:not(:disabled) {
+  background: var(--color-primary-soft-active);
 }
 
 .tree {
   max-height: 18rem;
   overflow: auto;
-  border: 1px solid #d6e0e9;
-  border-radius: 0.3rem;
-  padding: 0.5rem;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--compact-control-radius);
+  padding: 8px;
 }
 
 .asset {
-  display: block;
-  margin: 0.3rem 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--compact-control-height);
+}
+
+@media (max-width: 760px) {
+  .form { padding: 12px; }
 }

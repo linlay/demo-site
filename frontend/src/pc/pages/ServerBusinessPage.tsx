@@ -1,4 +1,5 @@
 import { useCurrentActor, useCurrentUser } from '../../app/currentUserContext';
+import { EyeOutlined } from '@ant-design/icons';
 import { useCallback, useEffect, useId, useRef, useState, type ReactElement } from 'react';
 import type {
   Approval,
@@ -17,6 +18,7 @@ import { useDemoSession } from '../hooks/useDemoSession';
 import { BusinessService } from '../service/businessService';
 import { ServerBusinessActions } from '../components/ServerBusinessActions';
 import { ServerBusinessForm } from '../components/ServerBusinessForm';
+import { SelectField } from '../components/SelectField';
 import styles from './ServerBusinessPage.module.css';
 import ServerApprovalCenterPage from './ServerApprovalCenterPage';
 import { PageAccessNotice } from '../components/PageAccessNotice';
@@ -251,82 +253,82 @@ function BusinessView({
           </article>
         </div>
       )}
-      <nav className={styles.tabs} aria-label={t('业务分类')}>
-        {(scene === 'O01'
-          ? [
-              ['open', '待办'],
-              ['done', '已办']
-            ]
-          : scene === 'O09'
+      <div className={scene === 'O01' ? styles.workbenchControls : styles.listControls}>
+        <nav className={styles.tabs} aria-label={t('业务分类')}>
+          {(scene === 'O01'
             ? [
-                ['travel', '差旅申请'],
-                ['expense', '费用报销']
+                ['open', '待办'],
+                ['done', '已办']
               ]
-            : [['approval', '申请列表']]
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={tab === key}
-            onClick={() => {
-              setTab(key);
-              setSelected('');
-              setDetail(undefined);
-              setPage(1);
-            }}
-          >
-            {t(label)}
+            : scene === 'O09'
+              ? [
+                  ['travel', '差旅申请'],
+                  ['expense', '费用报销']
+                ]
+              : [['approval', '申请列表']]
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={tab === key}
+              onClick={() => {
+                setTab(key);
+                setSelected('');
+                setDetail(undefined);
+                setPage(1);
+              }}
+            >
+              {t(label)}
+            </button>
+          ))}
+          {scene !== 'O01' && (
+            <button
+              className={`${styles.primaryButton} ${styles.newApproval}`}
+              type="button"
+              onClick={() => {
+                setEditing(undefined);
+                setForm(scene === 'O08' ? 'approval' : tab === 'travel' ? 'travel' : 'expense');
+              }}
+            >
+              {t('新建申请')}
+            </button>
+          )}
+        </nav>
+        <form
+          className={styles.filters}
+          onSubmit={(e) => {
+            e.preventDefault();
+            setSearch(keyword);
+            setPage(1);
+          }}
+        >
+          <label className={styles.searchField}>
+            {t('搜索事项')}
+            <input value={keyword} onChange={(e) => setKeyword(e.target.value)} maxLength={120} />
+          </label>
+          <label>
+            {t('状态')}
+            <SelectField
+              label={t('状态')}
+              value={filter}
+              onChange={(value) => {
+                setFilter(value);
+                setPage(1);
+              }}
+              options={[
+                { value: '', label: t('全部状态') },
+                ...Object.entries(statuses)
+                  .filter(([key]) => key !== 'open' && key !== 'done')
+                  .map(([value, label]) => ({ value, label: t(label) }))
+              ]}
+            />
+          </label>
+          <button className={styles.primaryButton} disabled={loading}>{t('查询')}</button>
+          <button className={styles.textButton} type="button" disabled={loading} onClick={() => void refresh().catch(() => undefined)}>
+            {t('刷新')}
           </button>
-        ))}
-        {scene !== 'O01' && (
-          <button
-            type="button"
-            onClick={() => {
-              setEditing(undefined);
-              setForm(scene === 'O08' ? 'approval' : tab === 'travel' ? 'travel' : 'expense');
-            }}
-          >
-            {t('新建申请')}
-          </button>
-        )}
-
-      </nav>
-      <form
-        className={styles.filters}
-        onSubmit={(e) => {
-          e.preventDefault();
-          setSearch(keyword);
-          setPage(1);
-        }}
-      >
-        <label>
-          {t('搜索事项')}
-          <input value={keyword} onChange={(e) => setKeyword(e.target.value)} maxLength={120} />
-        </label>
-        <label>
-          {t('状态')}
-          <select
-            value={filter}
-            onChange={(e) => {
-              setFilter(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="">{t('全部状态')}</option>
-            {Object.entries(statuses)
-              .filter(([key]) => key !== 'open' && key !== 'done')
-              .map(([key, label]) => (
-                <option key={key} value={key}>
-                  {t(label)}
-                </option>
-              ))}
-          </select>
-        </label>
-        <button disabled={loading}>{t('查询')}</button>
-        <button type="button" disabled={loading} onClick={() => void refresh().catch(() => undefined)}>
-          {t('刷新')}
-        </button>
-      </form>
+        </form>
+      </div>
       {error && (
         <p role="alert" className={styles.error}>
           {error}
@@ -354,28 +356,16 @@ function BusinessView({
         />
       )}
       <div className={styles.table} aria-busy={loading}>
-        <table>
-          <caption>
-            {t(
-              tab === 'done'
-                ? '已办事项'
-                : scene === 'O01'
-                  ? '待办事项'
-                  : tab === 'travel'
-                    ? '差旅申请'
-                    : tab === 'expense'
-                      ? '费用报销'
-                      : '申请列表'
-            )}
-          </caption>
+        <table aria-label={scene === 'O01' ? t(tab === 'done' ? '已办事项' : '待办事项') : undefined}>
+          {scene !== 'O01' && <caption>{t(tab === 'travel' ? '差旅申请' : tab === 'expense' ? '费用报销' : '申请列表')}</caption>}
           <thead>
             <tr>
               <th>{t('事项')}</th>
-              <th>{t('状态')}</th>
+              <th className={styles.centeredCell}>{t('状态')}</th>
               <th>{t('申请人／处理人')}</th>
-              <th>{t('版本')}</th>
+              <th className={styles.numericCell}>{t('版本')}</th>
               <th>{t(tab === 'done' ? '办理时间' : '日期')}</th>
-              <th>{t('操作')}</th>
+              <th className={styles.centeredCell}>{t('操作')}</th>
             </tr>
           </thead>
           <tbody>
@@ -385,13 +375,20 @@ function BusinessView({
                   <strong>{title(row)}</strong>
                   <small>{row.id}</small>
                 </td>
-                <td>{t(statuses['sourceStatus' in row ? row.sourceStatus : row.status] ?? row.status)}</td>
+                <td className={styles.centeredCell}>
+                  <span className={styles.statusTag} data-status={'sourceStatus' in row ? row.sourceStatus : row.status}>
+                    {t(statuses['sourceStatus' in row ? row.sourceStatus : row.status] ?? row.status)}
+                  </span>
+                </td>
                 <td>{employee('assigneeId' in row ? (row.completedBy ?? row.assigneeId) : row.applicantId)}</td>
-                <td>{'sourceVersion' in row ? row.sourceVersion : row.businessVersion}</td>
+                <td className={styles.numericCell}>{'sourceVersion' in row ? row.sourceVersion : row.businessVersion}</td>
                 <td>{formatTime('dueAt' in row ? (row.completedAt ?? row.dueAt) : row.createdAt)}</td>
-                <td>
+                <td className={styles.centeredCell}>
                   <button
+                    className={styles.rowAction}
                     type="button"
+                    aria-label={t('查看详情')}
+                    title={t('查看详情')}
                     onClick={() => {
                       if ('sourceId' in row)
                         navigate(`/scenes/${row.scenarioId}/objects/${row.sourceId}`);
@@ -401,7 +398,7 @@ function BusinessView({
                       }
                     }}
                   >
-                    {t('查看详情')}
+                    <EyeOutlined aria-hidden="true" />
                   </button>
                   {'outcome' in row && row.outcome && (
                     <small>

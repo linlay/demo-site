@@ -30,6 +30,7 @@ import {
   type ResearchReadInput,
   type ResearchReviewInput
 } from '../service/researchService';
+import { businessStatusLabel } from './businessScene';
 import styles from './S02ResearchPage.module.css';
 
 const READ_EXAMPLE: ResearchReadInput = { reportId: 'REPORT-001', actorId: 'EMP-003' };
@@ -306,11 +307,6 @@ export default function S02ResearchPage({
 
           <div className={styles.formGrid}>
 
-            <div className={styles.formGroup}>
-
-
-            </div>
-
             <div className={styles.formGroupFull}>
               <label htmlFor="s02-title-field" className={styles.formLabel}>
                 研报标题
@@ -402,7 +398,7 @@ export default function S02ResearchPage({
             </div>
 
             <div className={styles.summaryStatusBanner}>
-              {view.reportId} · {view.status} · 业务版本 {view.businessVersion} · 文档版本 {view.documentVersion}
+              文档版本 {view.documentVersion}
             </div>
 
             <div className={styles.summaryMeta}>
@@ -415,7 +411,7 @@ export default function S02ResearchPage({
               <ol className={styles.historyList}>
                 {view.history.map((item, index) => (
                   <li key={index} className={styles.historyItem}>
-                    {String(item.action)} · {String(item.toStatus)} · {String(item.note ?? '')}
+                    {String(item.action)} · {businessStatusLabel(item.toStatus)} · {String(item.note ?? '')}
                   </li>
                 ))}
               </ol>

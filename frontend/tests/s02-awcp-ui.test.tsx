@@ -289,7 +289,7 @@ it('uses the same research service from page controls', async () => {
     await click('模拟发布');
     await click('归档');
     expect(repository.snapshot().researchReports.find((item) => item.id === 'REPORT-001')?.status).toBe('archived');
-    expect(container.textContent).toContain('REPORT-001 · archived · 业务版本 6');
+    expect(container.textContent).toContain('已归档，版本 6。');
   } finally {
     await act(async () => root.unmount());
     container.remove();

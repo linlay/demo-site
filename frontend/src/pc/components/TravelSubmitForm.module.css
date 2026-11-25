@@ -1,10 +1,10 @@
 .panel {
   display: grid;
-  gap: 0.75rem;
+  gap: 12px;
   padding: 1rem;
-  border: 1px solid #d6e0e9;
-  border-radius: 0.5rem;
-  background: #fff;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--compact-panel-radius);
+  background: var(--color-bg-surface);
 }
 
 .panel h2,
@@ -17,16 +17,11 @@
   display: grid;
   grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr);
   align-items: center;
-  gap: 0.7rem;
+  gap: 12px;
 }
 
-.form input,
-.form select {
+.form > :is(input, select, [data-date-field]) {
   width: 100%;
-  min-width: 0;
-  padding: 0.45rem;
-  border: 1px solid #9fb3c8;
-  border-radius: 0.3rem;
 }
 
 .form fieldset,
@@ -37,22 +32,27 @@
 .form button {
   grid-column: 2;
   justify-self: start;
-  padding: 0.55rem 1rem;
-  border: 0;
-  border-radius: 0.3rem;
-  color: #fff;
-  background: #164e7a;
-  cursor: pointer;
+}
+
+.form button[type='submit'] {
+  border-color: transparent;
+  color: var(--color-primary-strong);
+  background: var(--color-primary-soft);
+}
+
+.form button[type='submit']:hover:not(:disabled) {
+  background: var(--color-primary-soft-hover);
+}
+
+.form button[type='submit']:active:not(:disabled) {
+  background: var(--color-primary-soft-active);
 }
 
 .traveler {
-  display: block;
-  margin: 0.3rem 0;
-}
-
-.traveler input {
-  width: auto;
-  margin-right: 0.4rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--compact-control-height);
 }
 
 .list {
@@ -64,7 +64,7 @@
   grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 6px;
 }
 
 .actions button {
@@ -72,13 +72,22 @@
 }
 
 .progress {
-  border-top: 1px solid #d6e0e9;
-  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border-subtle);
+  padding-top: 12px;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 760px) {
+  .panel {
+    padding: 12px;
+  }
+
   .form {
     grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .form > :is(input, select, fieldset, [data-date-field]) {
+    margin-bottom: 8px;
   }
 
   .form button {

@@ -2,43 +2,66 @@
   color: var(--color-text-primary);
   min-width: 0;
   display: grid;
-  gap: 1.25rem;
+  gap: 12px;
   max-width: 78rem;
   margin: 0 auto;
-  padding: 1.5rem;
 }
-.page header p {
-  white-space: pre-line;
-}
-.page section {
-  padding: 1rem;
+
+.page > section {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 0.5rem;
+  border-radius: var(--compact-panel-radius);
   background: var(--color-bg-surface);
 }
-.page label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin: 0.3rem 0.8rem 0.3rem 0;
+
+.page :is(h2, p, ul) { margin: 0; }
+.page ul { padding-inline-start: 20px; }
+.page a { color: var(--color-primary-strong); }
+
+.summary,
+.operation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-width: 0;
 }
-.page input,
-.page select {
-  padding: 0.35rem;
+
+.summary {
+  color: var(--color-text-secondary);
+  font-size: 13px;
 }
-.page button {
-  display: inline-block;
-  margin: 0.8rem 0.6rem 0 0;
-  padding: 0.45rem 0.8rem;
-  cursor: pointer;
+
+.operation {
+  width: 100%;
+  align-items: flex-end;
 }
-.page pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  background: var(--color-bg-surface-elevated);
-  padding: 0.6rem;
+
+.operation label {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 180px;
+  min-width: 0;
+  max-width: 250px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 16px;
 }
-.page a { color: #9dc8ff; }
-.page input, .page select, .page textarea { max-width: 100%; border: 1px solid var(--color-border-default); border-radius: 6px; background: var(--color-bg-surface-subtle); color: var(--color-text-primary); }
-.page button { border: 1px solid var(--color-blue-border); border-radius: 6px; background: var(--color-blue-bg); color: var(--color-text-primary); }
-.page button:disabled { opacity: .5; cursor: not-allowed; }
+
+.operation label > :last-child { width: 100%; }
+
+.operation button {
+  align-self: flex-end;
+  margin-block-end: calc((var(--compact-control-height) - var(--compact-button-height)) / 2);
+}
+
+@media (max-width: 760px) {
+  .page > section { padding: 12px; }
+  .operation label {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}

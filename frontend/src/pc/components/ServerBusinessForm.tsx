@@ -16,6 +16,7 @@ import { usePreferences } from '../../common/preferences/context';
 import { useDemoSession } from '../hooks/useDemoSession';
 import type { BusinessService } from '../service/businessService';
 import styles from '../pages/ServerBusinessPage.module.css';
+import { DateField } from './DateField';
 
 type Kind = 'approval' | 'travel' | 'expense' | 'draft';
 export function ServerBusinessForm({
@@ -256,6 +257,12 @@ export function ServerBusinessForm({
                       </option>
                     ))}
                   </select>
+                ) : field.type === 'date' ? (
+                  <DateField
+                    required
+                    value={fields[field.id] ?? ''}
+                    onChange={(value) => setFields({ ...fields, [field.id]: value })}
+                  />
                 ) : (
                   <input
                     required
@@ -327,11 +334,11 @@ export function ServerBusinessForm({
             </label>
             <label>
               {t('开始时间（北京时间）')}
-              <input required type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} />
+              <DateField required withTime value={start} onChange={setStart} />
             </label>
             <label>
               {t('结束时间（北京时间）')}
-              <input required type="datetime-local" value={end} onChange={(e) => setEnd(e.target.value)} />
+              <DateField required withTime value={end} onChange={setEnd} />
             </label>
             <label>
               {t('预计金额（分）')}

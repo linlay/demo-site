@@ -231,6 +231,7 @@ export function DemoSessionBoundary({ children }: PropsWithChildren): ReactEleme
           </div>
         )}
         <Modal
+          centered
           open={confirming}
           title={t('载入最新数据？')}
           okText={t('确认载入')}

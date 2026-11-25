@@ -34,6 +34,18 @@ export const BUSINESS_SCENES: Record<string, BusinessSceneConfig> = {
   S05: { collection: 'institutionNeeds', labelField: 'title' }
 };
 
+const STATUS_LABELS: Record<string, string> = {
+  new: '待办理', draft: '草稿', submitted: '已提交', returned: '已退回', approved: '已批准', rejected: '已驳回',
+  archived: '已归档', published: '已发布', open: '待处理', closed: '已关闭', investigating: '调查中',
+  'pending-review': '待复核', escalated: '已升级', completed: '已完成', pending: '待办理',
+  initiated: '已立项', diligence: '尽调中', 'quality-review': '待质审', 'compliance-review': '待合规复核',
+  'committee-review': '待上会评审', reserved: '已预约', packaged: '资料已备齐', invited: '已模拟邀请',
+  'minutes-recorded': '已登记纪要', confirmed: '已确认', available: '可用', assigned: '已分配',
+  repair: '维修中', resolved: '已处理', accepted: '已受理', executed: '已执行', withdrawn: '已撤回',
+  sent: '已发送', simulated: '已模拟', done: '已完成', 'in-progress': '进行中', overdue: '已逾期', failed: '失败', cancelled: '已取消'
+};
+export const businessStatusLabel = (value: unknown): string => typeof value === 'string' && value ? (STATUS_LABELS[value] ?? value) : '办理中';
+
 export function businessRecords(state: DemoState, scenarioId: string): Array<Record<string, unknown>> {
   const config = BUSINESS_SCENES[scenarioId];
   if (!config) return [];

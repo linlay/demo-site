@@ -1,11 +1,55 @@
 .section {
   min-width: 0;
   padding: 1rem;
-  border: 1px solid #d6e0e9;
-  border-radius: 0.5rem;
-  background: #fff;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--compact-panel-radius);
+  background: var(--color-bg-surface);
 }
 
 .section h2 {
   margin-top: 0;
+}
+
+.section > div:has(> select) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.section > div :is(select, input:not([type='radio'], [type='checkbox'])) {
+  max-width: 100%;
+}
+
+.section table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+}
+
+.section :is(th, td) {
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--color-border-subtle);
+  vertical-align: middle;
+}
+
+.section th {
+  height: 36px;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.section td {
+  height: max(40px, calc(var(--compact-button-height) + 8px));
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.section :is(th, td):first-child {
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .section { padding: 12px; }
 }

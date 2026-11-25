@@ -1,27 +1,39 @@
-/**
- * AWCP Securities Enterprise Financial Dark-Blue Design System Tokens
- */
-
 :root {
+  --compact-control-height: 32px;
+  --compact-button-height: 28px;
+  --compact-control-radius: 6px;
+  --compact-panel-radius: 12px;
+  --compact-control-font-size: 13px;
+  --compact-control-line-height: 20px;
+  --compact-textarea-height: 80px;
+  --compact-field-padding: 10px;
+
   /* Canvas & Surfaces */
-  --color-bg-canvas: #070d18;
-  --color-bg-sidebar: #0a1526;
-  --color-bg-header: #0a1628;
-  --color-bg-surface: #0f2038;
-  --color-bg-surface-elevated: #152b4c;
-  --color-bg-surface-subtle: #0b1a30;
-  --color-bg-glass: rgba(15, 32, 56, 0.75);
+  --color-bg-canvas: #14191e;
+  --canvas-waves: url('./background-dark.svg');
+  --color-bg-sidebar: rgb(27 33 39 / 82%);
+  --color-bg-header: var(--color-bg-sidebar);
+  --color-bg-surface: rgb(35 41 47 / 62%);
+  --color-bg-surface-elevated: #2f373f;
+  --color-bg-surface-subtle: #242b32;
+  --color-bg-glass: rgb(33 40 47 / 90%);
+  --color-neutral-soft: rgb(255 255 255 / 5%);
+  --color-glass-field: var(--color-neutral-soft);
+  --color-glass-hover: rgb(255 255 255 / 9%);
+  --color-glass-field-hover: var(--color-glass-hover);
 
   /* Borders */
-  --color-border-subtle: rgba(99, 179, 237, 0.12);
-  --color-border-default: rgba(99, 179, 237, 0.22);
-  --color-border-bright: rgba(99, 179, 237, 0.45);
+  --color-border-soft: rgb(255 255 255 / 12%);
+  --color-border-control: rgb(255 255 255 / 23%);
+  --color-border-subtle: rgb(255 255 255 / 10%);
+  --color-border-default: var(--color-border-control);
+  --color-border-bright: rgb(155 194 250 / 56%);
   --color-border-gold: rgba(201, 168, 76, 0.4);
 
   /* Typography */
   --color-text-primary: #f0f4f9;
-  --color-text-secondary: #9cb2cb;
-  --color-text-muted: #8395af;
+  --color-text-secondary: #b0bac5;
+  --color-text-muted: #97a3af;
   --color-text-inverse: #070d18;
 
   /* Accents & Signals */
@@ -30,10 +42,15 @@
   --color-gold-bg: rgba(201, 168, 76, 0.15);
   --color-gold-border: rgba(201, 168, 76, 0.35);
 
-  --color-blue-primary: #2563eb;
-  --color-blue-hover: #3b82f6;
+  --color-blue-primary: #639fff;
+  --color-blue-hover: #8ebaff;
   --color-blue-bg: rgba(37, 99, 235, 0.15);
   --color-blue-border: rgba(37, 99, 235, 0.35);
+  --color-primary-border: #588ad0;
+  --color-primary-strong: #a7caff;
+  --color-primary-soft: rgb(73 156 255 / 17%);
+  --color-primary-soft-hover: rgb(73 156 255 / 27%);
+  --color-primary-soft-active: rgb(73 156 255 / 34%);
 
   --color-red-primary: #f43f5e;
   --color-red-hover: #fb7185;
@@ -50,8 +67,8 @@
   --color-amber-border: rgba(245, 158, 11, 0.35);
 
   /* Shadows & Glows */
-  --shadow-card: 0 4px 20px -2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(99, 179, 237, 0.12);
-  --shadow-card-hover: 0 8px 30px -4px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(99, 179, 237, 0.3);
+  --shadow-card: 0 2px 10px rgb(0 0 0 / 15%);
+  --shadow-card-hover: 0 6px 20px rgb(0 0 0 / 24%);
   --shadow-glow-blue: 0 0 20px rgba(37, 99, 235, 0.25);
   --shadow-glow-gold: 0 0 20px rgba(201, 168, 76, 0.25);
 
@@ -64,6 +81,11 @@ body {
   margin: 0;
   padding: 0;
   background-color: var(--color-bg-canvas);
+  background-image: var(--canvas-waves);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-attachment: fixed;
   color: var(--color-text-primary);
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -94,15 +116,20 @@ body {
 }
 
 :root[data-theme='light'] {
-  --color-bg-canvas: #f5f7fa;
-  --color-bg-sidebar: #ffffff;
-  --color-bg-header: #ffffff;
-  --color-bg-surface: #ffffff;
+  --color-bg-canvas: #f5f7f9;
+  --canvas-waves: url('./background-light.svg');
+  --color-bg-sidebar: rgb(255 255 255 / 82%);
+  --color-bg-surface: rgb(255 255 255 / 62%);
   --color-bg-surface-elevated: #edf2f8;
   --color-bg-surface-subtle: #f8fafc;
-  --color-bg-glass: rgba(255, 255, 255, .92);
-  --color-border-subtle: #e8ecf1;
-  --color-border-default: #d6dce5;
+  --color-bg-glass: rgb(255 255 255 / 88%);
+  --color-neutral-soft: rgb(34 37 42 / 4%);
+  --color-glass-field: rgb(255 255 255 / 55%);
+  --color-glass-hover: rgb(34 37 42 / 7%);
+  --color-glass-field-hover: rgb(255 255 255 / 80%);
+  --color-border-soft: rgb(34 37 42 / 13%);
+  --color-border-control: rgb(34 37 42 / 25%);
+  --color-border-subtle: rgb(34 37 42 / 10%);
   --color-border-bright: #91b4e4;
   --color-border-gold: #b49445;
   --color-text-primary: #202b3b;
@@ -113,13 +140,130 @@ body {
   --color-gold-hover: #684b0e;
   --color-blue-primary: #2563eb;
   --color-blue-hover: #1d4ed8;
+  --color-primary-border: #7298de;
+  --color-primary-strong: #194fae;
+  --color-primary-soft: rgb(0 122 255 / 11%);
+  --color-primary-soft-hover: rgb(0 122 255 / 17%);
+  --color-primary-soft-active: rgb(0 122 255 / 23%);
   --color-red-primary: #be123c;
   --color-red-hover: #9f1239;
   --color-emerald-primary: #047857;
   --color-emerald-hover: #065f46;
   --color-amber-primary: #92400e;
-  --shadow-card: 0 2px 10px rgba(28, 50, 80, .05), 0 0 0 1px #e8ecf1;
-  --shadow-card-hover: 0 6px 20px rgba(28, 50, 80, .1), 0 0 0 1px #d6dce5;
+  --shadow-card: 0 2px 10px rgb(28 50 80 / 5%);
+  --shadow-card-hover: 0 6px 20px rgb(28 50 80 / 10%);
   --shadow-glow-blue: none;
   --shadow-glow-gold: none;
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  :root {
+    --compact-control-height: 44px;
+    --compact-button-height: 44px;
+    --compact-control-font-size: 16px;
+    --compact-control-line-height: 22px;
+    --compact-textarea-height: 96px;
+    --compact-field-padding: 12px;
+  }
+}
+
+:where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='hidden'], [type='submit'], [type='button'], [type='reset'], [type='image'], [class*='ant-'], .ant-select input, .ant-picker input), select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--compact-control-height);
+  padding: 0 var(--compact-field-padding);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--compact-control-radius);
+  color: var(--color-text-primary);
+  background: var(--color-glass-field);
+  font: inherit;
+  font-size: var(--compact-control-font-size);
+  line-height: var(--compact-control-line-height);
+}
+
+:where(textarea) {
+  min-height: var(--compact-textarea-height);
+  padding-block: 8px;
+  resize: vertical;
+}
+
+:where(input, textarea)::placeholder { color: var(--color-text-muted); }
+
+:where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [class*='ant-'], .ant-select input, .ant-picker input), select, textarea):where(:not(:disabled, [readonly]):hover) {
+  background: var(--color-glass-field-hover);
+  border-color: var(--color-border-control);
+}
+
+:where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [class*='ant-'], .ant-select input, .ant-picker input), select, textarea):where(:focus) {
+  border-color: var(--color-primary-border);
+  outline: none;
+}
+
+:where(input, textarea):where([readonly]) { background: var(--color-bg-surface-subtle); }
+:where(input, select, textarea):where([aria-invalid='true']) { border-color: var(--color-red-primary); }
+
+:where(button:not([class*='ant-'])) {
+  min-height: var(--compact-button-height);
+  padding: 0 8px;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--compact-control-radius);
+  color: var(--color-text-primary);
+  background: var(--color-neutral-soft);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+:where(button:not([class*='ant-'])):where(:hover:not(:disabled)) { background: var(--color-glass-hover); }
+:where(button, input, select, textarea):where(:disabled) { opacity: .56; cursor: default; }
+:where(:root:not([data-input-modality='pointer'])) :where(button, input, select, textarea, a):where(:focus-visible) {
+  outline: 2px solid var(--color-blue-primary);
+  outline-offset: 2px;
+}
+:where(input[type='checkbox'], input[type='radio']) { width: 16px; height: 16px; }
+
+body .ant-modal {
+  max-width: calc(100vw - 32px);
+}
+
+body .ant-modal .ant-modal-container {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 32px);
+  padding: 16px;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--compact-panel-radius);
+  background: var(--color-bg-surface-elevated);
+}
+
+body .ant-modal .ant-modal-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+body .ant-modal .ant-modal-header,
+body .ant-modal .ant-modal-footer { flex-shrink: 0; }
+body .ant-modal .ant-modal-header { padding-inline-end: 40px; margin-bottom: 12px; }
+body .ant-modal .ant-modal-footer { margin-top: 12px; gap: 6px; flex-wrap: wrap; }
+body .ant-modal .ant-modal-footer > .ant-btn { margin-inline-start: 0; }
+
+@supports (backdrop-filter: blur(20px)) {
+  body .ant-modal .ant-modal-container {
+    background: var(--color-bg-glass);
+    backdrop-filter: blur(20px) saturate(115%);
+  }
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  :where(button:not([class*='ant-'])) { font-size: 14px; }
+  body .ant-btn { min-height: var(--compact-button-height); }
+  body .ant-modal .ant-modal-close { width: 44px; height: 44px; inset: 2px 2px auto auto; display: grid; place-content: center; }
+}
+
+@media (max-width: 760px) {
+  body .ant-modal { max-width: calc(100vw - 24px); }
+  body .ant-modal .ant-modal-container { padding: 12px; max-height: calc(100dvh - 24px); }
 }

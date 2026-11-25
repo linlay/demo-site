@@ -150,7 +150,7 @@ export default function O11ProcurementPage({
   useAwcpAction(receiptAction);
 
   return (
-    <main className={styles.page}>
+    <section className={styles.page} aria-label="采购办理">
 
       <section>
         <h2>报价与比价</h2>
@@ -350,6 +350,6 @@ export default function O11ProcurementPage({
           ))}
       </section>
       {message && <p role="status">{message}</p>}
-    </main>
+    </section>
   );
 }

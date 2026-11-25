@@ -2,14 +2,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 8px;
-  min-height: 32px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 6px;
   color: var(--color-text-secondary);
-  background: var(--color-bg-surface);
-  font: inherit;
-  font-size: 13px;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -24,8 +17,7 @@
 }
 .content {
   display: grid;
-  gap: 16px;
-  padding-top: 8px;
+  gap: 12px;
 }
 .addressHeading {
   display: flex;
@@ -49,17 +41,7 @@
 }
 .addressRow input {
   width: 100%;
-  min-width: 0;
-  padding: 6px 10px;
-  border: 1px solid var(--color-border-default);
-  border-radius: 6px;
-  background: var(--color-bg-canvas);
-  color: var(--color-text-primary);
-  font: 13px/1.5 monospace;
-}
-.addressRow input:focus {
-  outline: 2px solid var(--color-blue-primary);
-  outline-offset: 1px;
+  font-family: monospace;
 }
 .copyStatus {
   min-height: 18px;

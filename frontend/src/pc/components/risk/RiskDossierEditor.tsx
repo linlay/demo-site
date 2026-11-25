@@ -4,6 +4,7 @@ import type { AwcpFieldError } from '@app/awcp';
 import type { Employee } from '../../../common/fixtures/types';
 import { DEMO_MARKETS, type RiskDossier } from '../../../common/risk/dossier';
 import { usePreferences } from '../../../common/preferences/context';
+import { DateField } from '../DateField';
 import styles from './RiskForm.module.css';
 
 const fieldNames: Record<string, string> = {
@@ -107,21 +108,19 @@ export function RiskDossierEditor({ value: d, onChange, disabled, employees, err
         <div className={styles.sectionBody}>
           <div className={styles.fields}>
             <Field title={t('核查开始日期')} required error={errorFor('periodStart')}>
-              <input
+              <DateField
                 {...attrs('periodStart')}
-                type="date"
                 value={d.periodStart}
                 disabled={disabled}
-                onChange={(e) => update({ periodStart: e.target.value })}
+                onChange={(periodStart) => update({ periodStart })}
               />
             </Field>
             <Field title={t('核查结束日期')} required error={errorFor('periodEnd')}>
-              <input
+              <DateField
                 {...attrs('periodEnd')}
-                type="date"
                 value={d.periodEnd}
                 disabled={disabled}
-                onChange={(e) => update({ periodEnd: e.target.value })}
+                onChange={(periodEnd) => update({ periodEnd })}
               />
             </Field>
             <Field title={t('风险等级')} required error={errorFor('riskLevel')}>
@@ -172,12 +171,11 @@ export function RiskDossierEditor({ value: d, onChange, disabled, employees, err
             <div className={styles.contactFields}>
               <div className={styles.fields}>
                 <Field title={t('联系日期')} required error={errorFor('contactOn')}>
-                  <input
+                  <DateField
                     {...attrs('contactOn')}
-                    type="date"
                     disabled={disabled}
                     value={d.contactOn}
-                    onChange={(e) => update({ contactOn: e.target.value })}
+                    onChange={(contactOn) => update({ contactOn })}
                   />
                 </Field>
                 <Field title={t('联系渠道')} required error={errorFor('contactMethod')}>
@@ -343,11 +341,10 @@ export function RiskDossierEditor({ value: d, onChange, disabled, employees, err
                             </select>
                           </td>
                           <td>
-                            <input
+                            <DateField
                               {...input('tradeDate')}
-                              type="date"
                               value={r.tradeDate}
-                              onChange={(e) => change({ tradeDate: e.target.value })}
+                              onChange={(tradeDate) => change({ tradeDate })}
                             />
                           </td>
                           <td>
@@ -449,11 +446,10 @@ export function RiskDossierEditor({ value: d, onChange, disabled, employees, err
                             </select>
                           </td>
                           <td>
-                            <input
+                            <DateField
                               {...input('dueDate')}
-                              type="date"
                               value={r.dueDate}
-                              onChange={(e) => change({ dueDate: e.target.value })}
+                              onChange={(dueDate) => change({ dueDate })}
                             />
                           </td>
                           <td>

@@ -11,6 +11,8 @@ import { AnalysisCharts } from '../components/AnalysisCharts';
 import { useCurrentUser } from '../../app/currentUserContext';
 import { useBrowserPath } from '../routes/useBrowserPath';
 import { PageAccessNotice } from '../components/PageAccessNotice';
+import { DateField } from '../components/DateField';
+import { SelectField } from '../components/SelectField';
 
 const INITIAL: ReportFilter = { dataSource: 'business', from: '', to: '', departmentId: '', scenarioId: '', status: '', groupBy: 'month', page: 1, pageSize: 20 };
 const SCENES: Record<string, string> = { O08: '通用审批', O09: '差旅报销', O11: '采购申请', O12: '合同用印', O15: 'IT 服务' };
@@ -85,21 +87,91 @@ function AnalysisView({ api, session }: { api: DemoApi; session: DemoSession }):
     execute(filter);
   }
   const max = Math.max(1, ...(result?.groups.map((group) => group.count) ?? []));
+  const advancedCount = [draft.departmentId, draft.scenarioId, draft.status, draft.groupBy !== 'month'].filter(Boolean).length;
 
   return <section className={styles.page} aria-label={t("业务数据分析")}>
-    <header className={styles.heading}><div className={styles.headingMeta}>
-      <span>{t((result?.filter.dataSource ?? draft.dataSource) === 'business' ? '实时办理数据' : '历史演示样本')}</span><span className={styles.dataset}>{(result?.summary.count ?? 0).toLocaleString()} {t('条记录')}</span>
-    </div></header>
     <form className={styles.filters} onSubmit={submit}>
-      <label>{t("数据来源")}<select value={draft.dataSource} onChange={(event) => setDraft({ ...INITIAL, dataSource: event.target.value as ReportFilter['dataSource'] })}><option value="business">{t("实时办理数据")}</option><option value="historical-fixtures">{t("历史演示样本")}</option></select></label>
-      {draft.dataSource==='business' && <label>{t("单据类型")}<select value={draft.kind ?? ''} onChange={(event)=>setDraft({...draft,kind:event.target.value as ReportFilter['kind']})}><option value="">{t("全部类型")}</option><option value="approval">{t("通用审批")}</option><option value="travel">{t("差旅预算")}</option><option value="expense">{t("费用报销")}</option></select></label>}
-      <label>{t("开始日期")}<input type="date" value={draft.from} onChange={(event) => setDraft({ ...draft, from: event.target.value })} /></label>
-      <label>{t("结束日期")}<input type="date" value={draft.to} onChange={(event) => setDraft({ ...draft, to: event.target.value })} /></label>
-      <label>{t("部门")}<select value={draft.departmentId} onChange={(event) => setDraft({ ...draft, departmentId: event.target.value })}><option value="">{t("全部部门")}</option>{session.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
-      <label>{t("业务类型")}<select value={draft.scenarioId} onChange={(event) => setDraft({ ...draft, scenarioId: event.target.value })}><option value="">{t("全部类型")}</option>{Object.entries(SCENES).filter(([key]) => draft.dataSource !== 'business' || key === 'O08' || key === 'O09').map(([key, value]) => <option key={key} value={key}>{t(value)}</option>)}</select></label>
-      <label>{t("状态")}<select value={draft.status} onChange={(event) => setDraft({ ...draft, status: event.target.value })}><option value="">{t("全部状态")}</option>{Object.entries(STATUSES).filter(([key])=>draft.dataSource==='business'||key!=='draft').map(([key, value]) => <option key={key} value={key}>{t(value)}</option>)}</select></label>
-      <label>{t("分组方式")}<select value={draft.groupBy} onChange={(event) => setDraft({ ...draft, groupBy: event.target.value as ReportFilter['groupBy'] })}><option value="month">{t("按月份")}</option><option value="department">{t("按部门")}</option><option value="scenario">{t("按业务")}</option><option value="status">{t("按状态")}</option></select></label>
+      <label className={styles.sourceField}>{t('数据来源')}
+        <SelectField
+          label={t('数据来源')}
+          value={draft.dataSource ?? 'business'}
+          options={[
+            { value: 'business', label: t('实时办理数据') },
+            { value: 'historical-fixtures', label: t('历史演示样本') }
+          ]}
+          onChange={(dataSource) => setDraft({ ...INITIAL, dataSource })}
+        />
+      </label>
+      {draft.dataSource === 'business' && <label>{t('单据类型')}
+        <SelectField
+          label={t('单据类型')}
+          value={draft.kind ?? ''}
+          options={[
+            { value: '', label: t('全部类型') },
+            { value: 'approval', label: t('通用审批') },
+            { value: 'travel', label: t('差旅预算') },
+            { value: 'expense', label: t('费用报销') }
+          ]}
+          onChange={(kind) => setDraft({ ...draft, kind })}
+        />
+      </label>}
+      <div className={styles.dateRange}>
+        <label>{t("开始日期")}<DateField value={draft.from} onChange={(from) => setDraft({ ...draft, from })} /></label>
+        <label>{t("结束日期")}<DateField value={draft.to} onChange={(to) => setDraft({ ...draft, to })} /></label>
+      </div>
       <div className={styles.buttons}><button type="submit" disabled={loading}>{t("查询分析")}</button><button type="button" disabled={loading} onClick={() => execute(INITIAL)}>{t("清空条件")}</button></div>
+      <details className={styles.moreFilters}>
+        <summary>{locale === 'zh-CN' ? '更多条件' : 'More filters'}{advancedCount > 0 && ` (${advancedCount})`}</summary>
+        <div className={styles.advancedFilters}>
+          <label className={styles.departmentField}>{t('部门')}
+            <SelectField
+              label={t('部门')}
+              value={draft.departmentId}
+              options={[{ value: '', label: t('全部部门') }, ...session.departments.map(({ id, name }) => ({ value: id, label: name }))]}
+              onChange={(departmentId) => setDraft({ ...draft, departmentId })}
+            />
+          </label>
+          <label>{t('业务类型')}
+            <SelectField
+              label={t('业务类型')}
+              value={draft.scenarioId}
+              options={[
+                { value: '', label: t('全部类型') },
+                ...Object.entries(SCENES)
+                  .filter(([key]) => draft.dataSource !== 'business' || key === 'O08' || key === 'O09')
+                  .map(([value, label]) => ({ value, label: t(label) }))
+              ]}
+              onChange={(scenarioId) => setDraft({ ...draft, scenarioId })}
+            />
+          </label>
+          <label>{t('状态')}
+            <SelectField
+              label={t('状态')}
+              value={draft.status}
+              options={[
+                { value: '', label: t('全部状态') },
+                ...Object.entries(STATUSES)
+                  .filter(([key]) => draft.dataSource === 'business' || key !== 'draft')
+                  .map(([value, label]) => ({ value, label: t(label) }))
+              ]}
+              onChange={(status) => setDraft({ ...draft, status })}
+            />
+          </label>
+          <label>{t('分组方式')}
+            <SelectField
+              label={t('分组方式')}
+              value={draft.groupBy}
+              options={[
+                { value: 'month', label: t('按月份') },
+                { value: 'department', label: t('按部门') },
+                { value: 'scenario', label: t('按业务') },
+                { value: 'status', label: t('按状态') }
+              ]}
+              onChange={(groupBy) => setDraft({ ...draft, groupBy })}
+            />
+          </label>
+        </div>
+      </details>
     </form>
     {error && <p role="alert" className={styles.error}>{error}</p>}
     {loading && <p role="status">{t("正在查询…")}</p>}
@@ -111,7 +183,6 @@ function AnalysisView({ api, session }: { api: DemoApi; session: DemoSession }):
         <article><span>{t("平均完成耗时")}</span><strong>{result.summary.averageHours === null ? '—' : `${result.summary.averageHours.toFixed(1)} ${t('小时')}`}</strong></article>
         <article><span>{t("逾期未办")}</span><strong>{result.summary.overdue.toLocaleString()}</strong></article>
       </div>
-      <p>{t(result.filter.dataSource==='business' ? '金额按单据统计，可按差旅预算或费用报销分别筛选。' : '历史演示样本')}</p>
       <AnalysisCharts api={api} result={result} disabled={loading} label={label} drill={drill} />
       <details className={styles.panel}><summary>{t("分组分布")}</summary><p>{t("点击分组查看对应明细。")}</p>
         {!result.groups.length && <p>{t("当前条件没有匹配的样本。")}</p>}
@@ -119,7 +190,7 @@ function AnalysisView({ api, session }: { api: DemoApi; session: DemoSession }):
           <span>{label(group.key)}</span><span className={styles.track}><span style={{ width: `${group.count / max * 100}%` }} /></span><strong>{group.count.toLocaleString()}</strong>
         </button>)}</div>
       </details>
-      <section className={styles.panel}><h2>{t("业务明细")}</h2><div className={styles.tableScroll}><table><caption className={styles.srOnly}>{t("当前条件下的业务明细")}</caption><thead><tr><th>{t("事项")}</th><th>{t("部门")}</th><th>{t("状态")}</th><th>{t("金额（元）")}</th><th>{t("日期")}</th><th>{t("耗时（小时）")}</th></tr></thead><tbody>
+      <section className={`${styles.panel} ${styles.resultsPanel}`}><h2>{t("业务明细")}</h2><div className={styles.tableScroll}><table><caption className={styles.srOnly}>{t("当前条件下的业务明细")}</caption><thead><tr><th>{t("事项")}</th><th>{t("部门")}</th><th>{t("状态")}</th><th>{t("金额（元）")}</th><th>{t("日期")}</th><th>{t("耗时（小时）")}</th></tr></thead><tbody>
         {result.items.map((row) => <tr key={row.id}><td><strong>{result.filter.dataSource === 'business' ? <a href={`/scenes/${row.scenarioId}/objects/${row.id}`}>{row.title}</a> : row.title}</strong><small>{row.id} · {row.ownerId}</small></td><td>{label(row.departmentId)}</td><td>{t(STATUSES[row.status])}{row.overdue ? ` · ${t('逾期')}` : ''}</td><td>{money(row.amountCents)}</td><td>{row.createdOn}</td><td>{row.durationHours ?? '—'}</td></tr>)}
         {!result.items.length && <tr><td colSpan={6}>{t("暂无数据")}</td></tr>}
       </tbody></table></div><nav className={styles.pagination} aria-label={t("分析明细分页")}>

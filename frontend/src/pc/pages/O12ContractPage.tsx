@@ -20,6 +20,7 @@ import {
   type SealReviewInput,
   type SealSubmitInput
 } from '../service/contractService';
+import { DateField } from '../components/DateField';
 import styles from './O12ContractPage.module.css';
 
 const READ: ContractReadInput = { actorId: 'EMP-001' };
@@ -166,7 +167,7 @@ export default function O12ContractPage({
   useAwcpAction(renewalAction);
 
   return (
-    <main className={styles.page}>
+    <section className={styles.page} aria-label="合同与用印办理">
 
       <section>
         <h2>用印审批与执行</h2>
@@ -281,20 +282,18 @@ export default function O12ContractPage({
         </p>
         <label>
           续签开始{' '}
-          <input
+          <DateField
             aria-label="续签开始日期"
-            type="date"
             value={renewStartDate}
-            onChange={(e) => setRenewStartDate(e.target.value)}
+            onChange={setRenewStartDate}
           />
         </label>
         <label>
           续签结束{' '}
-          <input
+          <DateField
             aria-label="续签结束日期"
-            type="date"
             value={renewEndDate}
-            onChange={(e) => setRenewEndDate(e.target.value)}
+            onChange={setRenewEndDate}
           />
         </label>
         <label>
@@ -359,6 +358,6 @@ export default function O12ContractPage({
           ))}
       </section>
       {message && <p role="status">{message}</p>}
-    </main>
+    </section>
   );
 }

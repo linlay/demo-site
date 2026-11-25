@@ -198,7 +198,7 @@ it('uses the same project service from page controls', async () => {
     await actor('EMP-008');
     await click('归档');
     expect(repository.snapshot().ibProjects.find((item) => item.id === 'IBP-001')?.status).toBe('archived');
-    expect(container.textContent).toContain('IBP-001 · archived · 业务版本 5');
+    expect(container.textContent).toContain('已归档，版本 5。');
   } finally {
     await act(async () => root.unmount());
     container.remove();

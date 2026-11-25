@@ -19,6 +19,7 @@ import type { Todo } from '../../common/fixtures/types';
 import type { DemoRepository } from '../../common/store/repository';
 import { ListPagination } from '../components/ListPagination';
 import { AppLink } from '../components/AppShell';
+import { DateField } from '../components/DateField';
 import {
   TodoService,
   type TodoCompleteInput,
@@ -326,11 +327,6 @@ export default function O01TodoPage({
                 </button>
               ))}
             </div>
-            <span className={styles.demoDate}>
-              {t('演示日期')} {service.query({ actorId }).date}
-            </span>
-          </div>
-          <div id="todo-panel" role="tabpanel" aria-labelledby={`todo-tab-${tab}`}>
             <div className={styles.listFilters}>
               <label>
                 {t('搜索事项')}{' '}
@@ -347,11 +343,10 @@ export default function O01TodoPage({
               {tab === 'done' && (
                 <label>
                   {t('办理日期')}{' '}
-                  <input
-                    type="date"
+                  <DateField
                     value={historyDate}
-                    onChange={(event) => {
-                      setHistoryDate(event.target.value);
+                    onChange={(value) => {
+                      setHistoryDate(value);
                       setPage(1);
                     }}
                   />
@@ -370,6 +365,11 @@ export default function O01TodoPage({
                 </button>
               )}
             </div>
+            <span className={styles.demoDate}>
+              {t('演示日期')} {service.query({ actorId }).date}
+            </span>
+          </div>
+          <div id="todo-panel" role="tabpanel" aria-labelledby={`todo-tab-${tab}`}>
             <div className={styles.tableScroll}>
               <table className={styles.todoTable}>
                 <thead>
@@ -408,16 +408,24 @@ export default function O01TodoPage({
                       </td>
                       <td>
                         {row.canComplete ? (
-                          <button className={styles.processButton} type="button" onClick={() => complete(row)}>
-                            {t('处理待办')} <ArrowRightOutlined />
+                          <button
+                            className={styles.processButton}
+                            type="button"
+                            aria-label={t('处理待办')}
+                            title={t('处理待办')}
+                            onClick={() => complete(row)}
+                          >
+                            <CheckCircleOutlined aria-hidden="true" />
                           </button>
                         ) : (
                           <AppLink
                             href={`/scenes/O01/objects/${encodeURIComponent(row.todoId)}`}
                             navigate={navigate}
-                            className={styles.textLink}
+                            className={styles.rowLink}
+                            title={t('查看详情')}
                           >
-                            {t('查看详情')} <ArrowRightOutlined />
+                            <ArrowRightOutlined aria-hidden="true" />
+                            <span className={styles.srOnly}>{t('查看详情')}</span>
                           </AppLink>
                         )}
                       </td>
@@ -437,7 +445,7 @@ export default function O01TodoPage({
           <footer className={styles.daily}>
             <label>
               <CalendarOutlined /> {t('日报日期')}{' '}
-              <input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+              <DateField value={date} onChange={setDate} />
             </label>
             {summary && (
               <p>

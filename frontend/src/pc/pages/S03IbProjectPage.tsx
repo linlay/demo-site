@@ -23,6 +23,7 @@ import {
   type IbResolveInput,
   type IbReviewInput
 } from '../service/ibProjectService';
+import { businessStatusLabel } from './businessScene';
 import styles from './S03IbProjectPage.module.css';
 
 const READ: IbReadInput = { projectId: 'IBP-001', actorId: 'EMP-008' };
@@ -399,7 +400,7 @@ export default function S03IbProjectPage({
       {view && (
         <div className={styles.summary} aria-label="投行项目进度">
           <p>
-            {view.projectId} · {view.status} · 业务版本 {view.businessVersion} · 规则版本 {view.policyVersion}
+            {businessStatusLabel(view.status)} · 规则版本 {view.policyVersion}
           </p>
           <p>
             底稿版本 {view.workpapers.length} 条；待整改问题 {openFindings.length} 条；质控提交{' '}
@@ -408,7 +409,7 @@ export default function S03IbProjectPage({
           <ol>
             {view.history.map((item, index) => (
               <li key={index}>
-                {String(item.action)} · {String(item.toStatus)} · {String(item.note ?? '')}
+                {String(item.action)} · {businessStatusLabel(item.toStatus)} · {String(item.note ?? '')}
               </li>
             ))}
           </ol>

@@ -225,10 +225,6 @@ export default function O08ApprovalPage({
           </div>
 
           <div className={styles.formGrid}>
-            <div className={styles.formGroup}>
-
-
-            </div>
 
             <div className={styles.formGroup}>
               <label htmlFor="o08-request" className={styles.formLabel}>

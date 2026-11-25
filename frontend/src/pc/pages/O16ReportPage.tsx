@@ -126,7 +126,7 @@ export default function O16ReportPage({
   };
   useAwcpAction(saveAction);
   return (
-    <main className={styles.page}>
+    <section className={styles.page} aria-label="报表办理">
 
       <section>
         <h2>报表任务</h2>
@@ -252,6 +252,6 @@ export default function O16ReportPage({
         <pre>{archive ? JSON.stringify(archive, null, 2) : '暂无档案查询结果'}</pre>
       </section>
       <p role="status">{message}</p>
-    </main>
+    </section>
   );
 }

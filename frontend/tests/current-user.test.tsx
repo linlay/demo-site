@@ -73,7 +73,8 @@ it('switches the account once for approvals and workbench without per-page ident
         </DemoSessionContext.Provider>
       )
     );
-    expect(host.querySelector('select')?.textContent).not.toContain('陈明');
+    const selectors = [...host.querySelectorAll('select, [role="combobox"]')];
+    expect(selectors.map((control) => control.getAttribute('aria-label'))).toEqual(['申请类型']);
     const account = host.querySelector<HTMLButtonElement>('[aria-label="打开账户菜单"]');
     expect(account?.textContent).toContain('陈明');
     await act(async () => account?.click());

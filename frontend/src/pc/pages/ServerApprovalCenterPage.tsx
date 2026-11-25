@@ -1,4 +1,5 @@
 import { useCurrentActor } from '../../app/currentUserContext';
+import { ArrowRightOutlined, AuditOutlined, EyeOutlined } from '@ant-design/icons';
 import { Fragment, useCallback, useEffect, useId, useRef, useState, type ReactElement } from 'react';
 import type {
   Approval,
@@ -14,6 +15,7 @@ import { useDemoSession } from '../hooks/useDemoSession';
 import { BusinessService } from '../service/businessService';
 import { ServerBusinessActions } from '../components/ServerBusinessActions';
 import { ServerBusinessForm } from '../components/ServerBusinessForm';
+import { SelectField } from '../components/SelectField';
 import styles from './ServerBusinessPage.module.css';
 
 const statuses: Record<string, string> = {
@@ -166,6 +168,7 @@ export default function ServerApprovalCenterPage({
   const isPicker = formType === 'default';
   const isForm = formType && !isPicker;
   const chosen = allTypes.find((entry) => entry.id === formType);
+  const rowActionLabel = t(view === 'pending' ? '审批' : view === 'handling' ? '继续办理' : '查看详情');
   return (
     <section className={`${styles.page} ${!objectId && !formType ? styles.listPage : ''}`} aria-label={t('审批中心')}>
       <ServerBusinessActions scene="O08" service={service} refresh={refresh} />
@@ -250,7 +253,7 @@ export default function ServerApprovalCenterPage({
               setPage(1);
             }}
           >
-            <label>
+            <label className={styles.searchField}>
               {t('搜索事项')}
               <input
                 placeholder={t('输入标题或单号')}
@@ -259,58 +262,53 @@ export default function ServerApprovalCenterPage({
                 onChange={(e) => setKeyword(e.target.value)}
               />
             </label>
-            <label>
+            <label className={styles.typeField}>
               {t('申请类型')}
-              <select
+              <SelectField
+                label={t('申请类型')}
                 value={type}
-                onChange={(e) => {
-                  setType(e.target.value);
+                onChange={(value) => {
+                  setType(value);
                   setPage(1);
                 }}
-              >
-                <option value="">{t('全部类型')}</option>
-                {allTypes.map((entry) => (
-                  <option key={entry.id} value={entry.id}>
-                    {t(entry.name)}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: '', label: t('全部类型') },
+                  ...allTypes.map(({ id, name }) => ({ value: id, label: t(name) }))
+                ]}
+              />
             </label>
             {view !== 'pending' && (
               <label>
                 {t('状态')}
-                <select
+                <SelectField
+                  label={t('状态')}
                   value={status}
-                  onChange={(e) => {
-                    setStatus(e.target.value);
+                  onChange={(value) => {
+                    setStatus(value);
                     setPage(1);
                   }}
-                >
-                  <option value="">{t('全部状态')}</option>
-                  {Object.entries(statuses).map(([key, label]) => (
-                    <option key={key} value={key}>
-                      {t(label)}
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    { value: '', label: t('全部状态') },
+                    ...Object.entries(statuses).map(([value, label]) => ({ value, label: t(label) }))
+                  ]}
+                />
               </label>
             )}
-            <button disabled={loading}>{t('查询')}</button>
-            <button type="button" disabled={loading} onClick={() => void refresh().catch(() => undefined)}>
+            <button className={styles.primaryButton} disabled={loading}>{t('查询')}</button>
+            <button className={styles.textButton} type="button" disabled={loading} onClick={() => void refresh().catch(() => undefined)}>
               {t('刷新')}
             </button>
           </form>
           <div className={styles.table} aria-busy={loading}>
-            <table>
-              <caption>{t(view === 'pending' ? '待我审批' : view === 'reviewed' ? '我已审批' : view === 'handling' ? '待我办理' : '我发起的')}</caption>
+            <table aria-label={t(view === 'pending' ? '待我审批' : view === 'reviewed' ? '我已审批' : view === 'handling' ? '待我办理' : '我发起的')}>
               <thead>
                 <tr>
                   <th>{t('申请事项')}</th>
                   <th>{t('申请类型')}</th>
                   <th>{t('申请人')}</th>
-                  <th>{t('状态')}</th>
+                  <th className={styles.centeredCell}>{t('状态')}</th>
                   <th>{t('申请时间')}</th>
-                  <th>{t('操作')}</th>
+                  <th className={styles.centeredCell}>{t('操作')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -328,15 +326,18 @@ export default function ServerApprovalCenterPage({
                       )}
                     </td>
                     <td>{employee(row.applicantId)}</td>
-                    <td>
+                    <td className={styles.centeredCell}>
                       <span className={styles.statusTag} data-status={row.status}>
                         {t(statuses[row.status] ?? row.status)}
                       </span>
                     </td>
                     <td>{time(row.createdAt)}</td>
-                    <td>
+                    <td className={styles.centeredCell}>
                       <button
+                        className={styles.rowAction}
                         type="button"
+                        aria-label={rowActionLabel}
+                        title={rowActionLabel}
                         onClick={() =>
                           navigate(
                             row.kind === 'approval'
@@ -345,7 +346,7 @@ export default function ServerApprovalCenterPage({
                           )
                         }
                       >
-                        {t(view === 'pending' ? '审批' : view === 'handling' ? '继续办理' : '查看详情')}
+                        {view === 'pending' ? <AuditOutlined aria-hidden="true" /> : view === 'handling' ? <ArrowRightOutlined aria-hidden="true" /> : <EyeOutlined aria-hidden="true" />}
                       </button>
                     </td>
                   </tr>

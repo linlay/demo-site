@@ -1,9 +1,8 @@
 .page {
   display: grid;
-  gap: 0.8rem;
+  gap: 12px;
   max-width: 68rem;
   margin: 0 auto;
-  padding: 1.5rem;
 }
 
 .page p {
@@ -13,11 +12,10 @@
 .page pre {
   padding: 0.7rem;
   overflow-wrap: anywhere;
-  background: #f5f7fb;
+  background: var(--color-bg-surface);
+  border-radius: var(--compact-control-radius);
 }
 
 .page button {
   width: max-content;
-  padding: 0.45rem 0.8rem;
-  cursor: pointer;
 }

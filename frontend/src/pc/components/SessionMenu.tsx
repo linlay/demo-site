@@ -78,6 +78,7 @@ export function SessionMenu({ repository }: { repository?: DemoRepository }): Re
         </button>
       </Dropdown>
       <Modal
+        centered
         title={t('重置当前演示数据？')}
         open={confirming}
         okText={t('恢复初始数据')}

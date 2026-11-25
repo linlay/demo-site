@@ -134,7 +134,7 @@ export default function O15ItPage({
     }
   }
   return (
-    <main className={styles.page}>
+    <section className={styles.page} aria-label="IT 服务办理">
 
       <section>
         <h2>IT 工单</h2>
@@ -228,6 +228,6 @@ export default function O15ItPage({
         </ol>
       </section>
       <p role="status">{message}</p>
-    </main>
+    </section>
   );
 }

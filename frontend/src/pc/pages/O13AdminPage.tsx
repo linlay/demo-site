@@ -153,7 +153,7 @@ export default function O13AdminPage({
   useAwcpAction(acceptAction);
 
   return (
-    <main className={styles.page}>
+    <section className={styles.page} aria-label="行政事务办理">
 
       <section>
         <h2>设备领用与归还</h2>
@@ -278,6 +278,6 @@ export default function O13AdminPage({
         <p>已登记意见：{ticket?.resolution ?? '无'}。</p>
       </section>
       {message && <p role="status">{message}</p>}
-    </main>
+    </section>
   );
 }

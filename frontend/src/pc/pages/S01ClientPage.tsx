@@ -33,6 +33,7 @@ import {
   type ClientPatchInput,
   type ClientReadInput
 } from '../service/suitabilityService';
+import { businessStatusLabel } from './businessScene';
 import styles from './S01ClientPage.module.css';
 
 const READ_EXAMPLE: ClientReadInput = { clientId: 'CLI-001', actorId: 'EMP-001' };
@@ -300,11 +301,6 @@ export default function S01ClientPage({
           <div className={styles.formGrid}>
 
             <div className={styles.formGroup}>
-
-
-            </div>
-
-            <div className={styles.formGroup}>
               <label htmlFor="s01-identity" className={styles.formLabel}>
                 <IdcardOutlined /> 证件编号
               </label>
@@ -404,7 +400,7 @@ export default function S01ClientPage({
             </div>
 
             <div className={styles.summaryStatusBanner}>
-              {view.clientId} · {view.status} · 版本 {view.businessVersion}；最新评估等级：
+              最新评估等级 ·{' '}
               {view.latestAssessment?.riskLevel ? `C${view.latestAssessment.riskLevel}` : '未评估'}
             </div>
 
@@ -418,7 +414,7 @@ export default function S01ClientPage({
               <ol className={styles.historyList}>
                 {view.history.map((item, index) => (
                   <li key={index} className={styles.historyItem}>
-                    {String(item.action)} · {String(item.toStatus)} · {String(item.note ?? '')}
+                    {String(item.action)} · {businessStatusLabel(item.toStatus)} · {String(item.note ?? '')}
                   </li>
                 ))}
               </ol>

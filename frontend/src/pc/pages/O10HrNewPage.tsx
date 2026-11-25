@@ -6,6 +6,7 @@ import { completed, describeAction } from '../../common/awcp/contracts';
 import { ATTENDANCE_CORRECT_SCHEMA, LEAVE_SUBMIT_SCHEMA } from '../../common/awcp/hrSchemas';
 import type { DemoRepository } from '../../common/store/repository';
 import { HrService, type AttendanceCorrectInput, type LeaveSubmitInput } from '../service/hrService';
+import { DateField } from '../components/DateField';
 import styles from './BusinessScenePage.module.css';
 
 const LEAVE_EXAMPLE: LeaveSubmitInput = { actorId: 'EMP-001', employeeId: 'EMP-001', startDate: '2026-09-22', endDate: '2026-09-23', reason: '虚构休假安排。', idempotencyKey: 'o10-leave-example' };
@@ -25,8 +26,8 @@ function LeaveForm({ repository }: { repository: DemoRepository }): ReactElement
   };
   useAwcpAction(action);
   return <section className={styles.page} aria-label="休假申请表单">
-    <label>开始日期 <input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} required /></label>
-    <label>结束日期 <input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} required /></label>
+    <label>开始日期 <DateField value={startDate} onChange={setStartDate} required /></label>
+    <label>结束日期 <DateField value={endDate} onChange={setEndDate} required /></label>
     <label>休假原因 <input value={reason} onChange={(event) => setReason(event.target.value)} required /></label>
     <button type="button" disabled={!employeeId || !startDate || !endDate || !reason.trim()} onClick={() => { try { service.submitLeave({ actorId: employeeId, employeeId, startDate, endDate, reason, idempotencyKey: `o10-ui-${Date.now()}-${Math.random().toString(36).slice(2)}` }); } catch (error) { setMessage(error instanceof Error ? error.message : '提交失败。'); } }}>提交休假并查看详情</button>
     {message && <p role="alert">{message}</p>}
@@ -48,7 +49,7 @@ function AttendanceForm({ repository }: { repository: DemoRepository }): ReactEl
   };
   useAwcpAction(action);
   return <section className={styles.page} aria-label="补卡申请表单">
-    <label>补卡日期 <input type="date" value={date} onChange={(event) => setDate(event.target.value)} required /></label>
+    <label>补卡日期 <DateField value={date} onChange={setDate} required /></label>
     <label>签到时间 <input type="time" value={checkIn} onChange={(event) => setCheckIn(event.target.value)} required /></label>
     <label>签退时间 <input type="time" value={checkOut} onChange={(event) => setCheckOut(event.target.value)} required /></label>
     <label>补卡原因 <input value={reason} onChange={(event) => setReason(event.target.value)} required /></label>

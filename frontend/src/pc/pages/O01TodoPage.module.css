@@ -1,7 +1,7 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   color: var(--color-text-primary);
   min-width: 0;
 }
@@ -46,36 +46,24 @@
 }
 .actor {
   display: grid;
-  gap: 7px;
+  gap: 4px;
   color: var(--color-text-muted);
-  font-size: 11px;
-  min-width: 205px;
-}
-.page select,
-.page input {
-  color: var(--color-text-primary);
-  background: var(--color-bg-surface);
-  border: 1px solid var(--color-border-default);
-  border-radius: 6px;
-  padding: 6px 8px;
-  font: inherit;
-}
-.actor select {
   font-size: 12px;
+  min-width: 205px;
 }
 .metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  gap: 12px;
 }
 .metrics article {
-  padding: 12px 16px;
+  padding: 12px;
   display: flex;
   align-items: flex-start;
-  gap: 16px;
+  gap: 12px;
   background: var(--color-bg-surface);
   border: 1px solid var(--color-border-subtle);
-  border-radius: 10px;
+  border-radius: var(--compact-panel-radius);
 }
 .metrics article p {
   font-size: 12px;
@@ -145,7 +133,7 @@
   padding: 12px;
   background: var(--color-bg-surface);
   border: 1px solid var(--color-border-subtle);
-  border-radius: 9px;
+  border-radius: var(--compact-panel-radius);
   transition:
     border-color 0.18s,
     transform 0.18s;
@@ -179,13 +167,22 @@
 .detail {
   background: var(--color-bg-surface);
   border: 1px solid var(--color-border-subtle);
-  border-radius: 10px;
+  border-radius: var(--compact-panel-radius);
   overflow: hidden;
+}
+.metrics article, .shortcut, .todoPanel, .detail {
+  box-shadow: var(--shadow-card);
+}
+@supports (backdrop-filter: blur(20px)) {
+  .metrics article, .shortcut, .todoPanel, .detail { backdrop-filter: blur(20px) saturate(115%); }
+}
+@supports not (backdrop-filter: blur(20px)) {
+  .metrics article, .shortcut, .todoPanel, .detail { background: var(--color-bg-surface-subtle); }
 }
 .panelHeading {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 16px;
   padding: 12px 16px;
 }
@@ -219,21 +216,28 @@
   width: 100%;
   border-collapse: collapse;
   text-align: left;
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 20px;
 }
 .todoTable th {
-  padding: 8px 16px;
+  padding: 4px 10px;
+  height: 36px;
+  font-size: 12px;
+  line-height: 16px;
   background: var(--color-bg-surface-subtle);
   color: var(--color-text-secondary);
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
 }
 .todoTable td {
-  padding: 8px 16px;
+  padding: 4px 10px;
+  height: 56px;
+  vertical-align: middle;
   border-bottom: 1px solid var(--color-border-subtle);
 }
+.todoTable :is(th, td):nth-last-child(-n + 2) { text-align: center; }
 .todoTable tbody tr:hover {
-  background: var(--color-blue-bg);
+  background: var(--color-bg-surface-subtle);
 }
 .todoSubject {
   display: flex;
@@ -251,9 +255,10 @@
 }
 .todoSubject small {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
+  line-height: 18px;
   color: var(--color-text-muted);
-  margin-top: 5px;
+  margin-top: 2px;
 }
 .documentIcon {
   width: 32px;
@@ -273,11 +278,14 @@
   font-variant-numeric: tabular-nums;
 }
 .statusPill {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 22px;
   white-space: nowrap;
-  padding: 4px 8px;
-  border-radius: 5px;
-  font-size: 11px;
+  padding: 0 8px;
+  border-radius: var(--compact-control-radius);
+  font-size: 12px;
 }
 .overdue {
   background: var(--color-red-bg);
@@ -292,53 +300,76 @@
 .secondaryButton {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 7px 10px;
-  border-radius: 6px;
-  font: inherit;
+  justify-content: center;
+  gap: 4px;
+  min-height: var(--compact-button-height);
+  padding: 0 8px;
+  border-radius: var(--compact-control-radius);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
   cursor: pointer;
   white-space: nowrap;
 }
-.processButton {
-  background: var(--color-blue-bg);
-  color: var(--color-blue-hover);
-  border: 1px solid var(--color-blue-border);
+.processButton, .rowLink {
+  display: inline-grid;
+  place-items: center;
+  min-height: var(--compact-button-height);
+  width: var(--compact-button-height);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--compact-control-radius);
+  background: transparent;
+  color: var(--color-primary-strong);
+  font-size: 16px;
 }
-.processButton:hover {
-  background: var(--color-blue-primary);
-  color: #fff;
-}
-.primaryButton {
-  background: var(--color-blue-primary);
-  color: #fff;
-  border: 1px solid var(--color-blue-primary);
-}
-.secondaryButton {
-  border: 1px solid var(--color-border-default);
-  color: var(--color-text-primary);
+.processButton:hover, .rowLink:hover, .secondaryButton:hover {
+  background: var(--color-glass-hover);
 }
 .textLink {
-  color: var(--color-blue-hover);
-  white-space: nowrap;
-  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--compact-button-height);
+  color: var(--color-primary-strong);
+  font-size: 13px;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.primaryButton {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+  border: 1px solid transparent;
+}
+.primaryButton:hover { background: var(--color-primary-soft-hover); }
+.primaryButton:active { background: var(--color-primary-soft-active); }
+.secondaryButton {
+  border: 1px solid transparent;
+  background: var(--color-bg-surface-elevated);
+  color: var(--color-text-primary);
 }
 .daily {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 14px;
-  padding: 10px 16px;
-  font-size: 11px;
+  gap: 8px;
+  padding: 12px;
+  font-size: 12px;
   color: var(--color-text-muted);
 }
 .daily label {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
 }
-.daily input {
-  padding: 5px 8px;
+.daily label > :last-child {
+  width: min(144px, 100%);
 }
 .empty {
   display: grid;
@@ -360,9 +391,9 @@
   font-size: 12px;
 }
 .detail {
-  padding: 24px;
+  padding: 16px;
   display: grid;
-  gap: 20px;
+  gap: 12px;
   font-size: 13px;
 }
 .detailMeta,
@@ -382,9 +413,9 @@
   border-radius: 8px;
   font-size: 13px;
 }
-.page :is(button, a, input, select):focus-visible {
+.page a:focus-visible {
   outline: 2px solid var(--color-blue-primary);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 @media (max-width: 1250px) {
   .launch {
@@ -435,9 +466,7 @@
     grid-template-columns: 1fr;
   }
   .panelHeading,
-  .daily {
-    padding: 18px;
-  }
+  .detail { padding: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .shortcut {
@@ -450,9 +479,20 @@
 
 .heading h1 { font-size: 22px; }
 .tabs { display: flex; gap: 4px; }
-.tabs button { border: 0; border-bottom: 2px solid transparent; background: none; padding: 8px 10px; color: var(--color-text-secondary); cursor: pointer; font: inherit; font-size: 14px; }
+.tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 0 8px; color: var(--color-text-secondary); font-size: 13px; }
 .tabs button[aria-selected='true'] { border-bottom-color: var(--color-blue-primary); color: var(--color-blue-hover); }
-.listFilters { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 0 16px 12px; font-size: 12px; color: var(--color-text-secondary); }
-.listFilters label { display: flex; align-items: center; gap: 8px; }
-.listFilters button { border: 1px solid var(--color-border-default); border-radius: 5px; background: var(--color-bg-surface); color: var(--color-text-primary); padding: 6px 10px; cursor: pointer; }
-@media (max-width: 640px) { .panelHeading { flex-wrap: wrap; } .listFilters label { flex-wrap: wrap; } }
+.listFilters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; font-size: 12px; color: var(--color-text-secondary); }
+.listFilters label { display: flex; align-items: center; gap: 6px; }
+.listFilters label > :last-child { width: min(var(--filter-width, 144px), 100%); min-width: 0; }
+.listFilters label:first-child { --filter-width: 240px; }
+.listFilters button { background: transparent; color: var(--color-text-secondary); }
+.listFilters button:hover { background: var(--color-bg-surface-elevated); }
+@media (max-width: 760px), (pointer: coarse) {
+  .todoTable td { height: 64px; }
+  .statusPill { min-height: 24px; }
+}
+@media (max-width: 760px) {
+  .panelHeading { flex-wrap: wrap; }
+  .listFilters label { width: 100%; white-space: nowrap; }
+  .listFilters label > :last-child { flex: 1; }
+}

@@ -183,7 +183,7 @@ it('replays blocked, returned and archived S01 branches through Core two-level m
         .todos.filter((item) => item.sourceId === 'CLI-001')
         .map((item) => item.status)
     ).toEqual(['done', 'done']);
-    expect(container.textContent).toContain('CLI-001 · archived · 版本 7');
+    expect(container.textContent).toContain('archive · 已归档');
     const after = api.manual();
     if (!('sections' in after)) throw new Error('Expected manual index after changes.');
     expect(after.revision).toBe(manual.revision);
@@ -219,7 +219,7 @@ it('shares S01 service state with the page controls', async () => {
     await click('复核批准');
     await click('归档');
     expect(repository.snapshot().clientCases.find((item) => item.clientId === 'CLI-001')?.status).toBe('archived');
-    expect(container.textContent).toContain('CLI-001 · archived · 版本 4');
+    expect(container.textContent).toContain('已归档，版本 4。');
   } finally {
     await act(async () => root.unmount());
     container.remove();

@@ -1,7 +1,6 @@
 .page {
   max-width: 1040px;
   margin: 0 auto;
-  padding: 28px 24px 60px;
   color: var(--color-text-primary);
 }
 .eyebrow {
@@ -11,26 +10,17 @@
 }
 .controls {
   display: grid;
-  grid-template-columns: minmax(150px, 230px) minmax(240px, 1fr);
-  gap: 12px 18px;
+  grid-template-columns: max-content minmax(0, 240px);
+  gap: 8px 6px;
   align-items: center;
-  margin: 24px 0;
-  padding: 22px;
+  margin: 12px 0;
+  padding: 12px;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 14px;
+  border-radius: var(--compact-panel-radius);
   background: var(--color-bg-surface);
 }
-.controls select,
-.controls input,
-.controls textarea {
+.controls > :is(input, select, textarea) {
   width: 100%;
-  min-height: 38px;
-  padding: 7px 10px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 7px;
-  background: var(--color-bg-surface);
-  color: inherit;
-  font: inherit;
 }
 .departments {
   display: flex;
@@ -38,37 +28,44 @@
   flex-wrap: wrap;
   padding: 18px;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 12px;
+  border-radius: var(--compact-panel-radius);
   margin-bottom: 20px;
+}
+.departments label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--compact-control-height);
 }
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 6px;
 }
-.actions button {
-  padding: 9px 14px;
-  border: 1px solid #236299;
-  border-radius: 7px;
-  background: #236299;
-  color: white;
-  cursor: pointer;
+.actions button:only-of-type {
+  border-color: transparent;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
 }
-.actions button:disabled {
-  border-color: #bdc8d2;
-  background: #d9e0e7;
-  color: #526274;
-  cursor: not-allowed;
+.actions button:only-of-type:hover:not(:disabled) {
+  background: var(--color-primary-soft-hover);
+}
+.actions button:only-of-type:active:not(:disabled) {
+  background: var(--color-primary-soft-active);
 }
 .summary {
-  margin-top: 20px;
-  padding: 18px 22px;
+  margin-top: 12px;
+  padding: 16px;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 12px;
+  border-radius: var(--compact-panel-radius);
   background: var(--color-bg-surface);
 }
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .controls {
     grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .controls > :is(input, select, textarea):not(:last-child) {
+    margin-bottom: 8px;
   }
 }

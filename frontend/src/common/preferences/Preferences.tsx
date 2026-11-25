@@ -25,6 +25,20 @@ export function PreferencesProvider({ children }: PropsWithChildren): ReactEleme
   const [preferences, setPreferences] = useState(readPreferences);
   const { locale, mode } = preferences;
   useEffect(() => {
+    const root = document.documentElement;
+    const usePointer = () => { root.dataset.inputModality = 'pointer'; };
+    const useKeyboard = (event: KeyboardEvent) => {
+      if (event.key === 'Tab') root.dataset.inputModality = 'keyboard';
+    };
+    document.addEventListener('pointerdown', usePointer, true);
+    document.addEventListener('keydown', useKeyboard, true);
+    return () => {
+      document.removeEventListener('pointerdown', usePointer, true);
+      document.removeEventListener('keydown', useKeyboard, true);
+      delete root.dataset.inputModality;
+    };
+  }, []);
+  useEffect(() => {
     document.documentElement.dataset.theme = mode;
     document.documentElement.lang = locale;
     document.documentElement.style.colorScheme = mode;
@@ -50,7 +64,12 @@ export function PreferencesProvider({ children }: PropsWithChildren): ReactEleme
         locale={locale === 'zh-CN' ? zhCN : enUS}
         theme={{
           algorithm: mode === 'dark' ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
-          token: { colorPrimary: '#2563eb', borderRadius: 6 }
+          token: { colorPrimary: '#2563eb', borderRadius: 6, borderRadiusLG: 12, fontSize: 13, controlHeight: 32 },
+          components: {
+            Button: { controlHeight: 28, paddingInline: 8 },
+            Select: { optionHeight: 28, optionPadding: '4px 8px' },
+            Modal: { titleFontSize: 15 }
+          }
         }}
       >
         {children}

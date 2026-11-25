@@ -1,10 +1,10 @@
 import { usePreferences } from '../../common/preferences/context';
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 
 import type { ScenarioDefinition } from '../../common/scenarios/catalog';
 import type { DemoRepository } from '../../common/store/repository';
 import { AppLink } from '../components/AppShell';
-import { BUSINESS_SCENES, businessRecords, recordId, recordLabel } from './businessScene';
+import { BUSINESS_SCENES, businessRecords, businessStatusLabel as statusLabel, recordId, recordLabel } from './businessScene';
 import styles from './BusinessScenePage.module.css';
 import ApprovalCenterPage from './ApprovalCenterPage';
 import { useCurrentActor, useCurrentUser } from '../../app/currentUserContext';
@@ -29,6 +29,10 @@ const FIELD_LABELS: Record<string, string> = {
   resourceId: '预约资源', systemId: '申请系统', permissionId: '申请权限', applicantId: '申请人',
   actorId: '经办人', organizerId: '组织人'
 };
+const RELATION_LABELS: Record<string, string> = {
+  clientId: '客户', meetingId: '会议', documentId: '文档', projectId: '项目', contactGroupId: '通讯分组', sourceId: '来源'
+};
+const LONG_FIELDS = new Set(['description', 'body', 'reason', 'returnReason', 'analysis', 'resolution']);
 const RESET_SCOPE: Record<string, string> = {
   S01: '客户档案、问卷评估、产品匹配、复核及该事项处理记录',
   S02: '研报课题、文档版本、检查、审阅、发布及该事项处理记录',
@@ -36,12 +40,7 @@ const RESET_SCOPE: Record<string, string> = {
   S04: '风险预警、关联证据、调查、复核及该事项处理记录',
   S05: '机构需求、路演、会议、资料包、邀请、纪要、回访及该事项处理记录'
 };
-const STATUS_LABELS: Record<string, string> = {
-  new: '待办理', draft: '草稿', submitted: '已提交', returned: '已退回', approved: '已批准', rejected: '已驳回',
-  archived: '已归档', published: '已发布', open: '待处理', closed: '已关闭', investigating: '调查中',
-  'pending-review': '待复核', escalated: '已升级', completed: '已完成', pending: '待办理'
-};
-const statusLabel = (value: unknown): string => typeof value === 'string' ? (STATUS_LABELS[value] ?? value) : '办理中';
+interface DetailField { id: string; label: string; value: ReactNode }
 
 function relationPath(field: string, value: string, record: Record<string, unknown>): string | null {
   if (field === 'clientId') return `/scenes/S01/objects/${encodeURIComponent(value)}`;
@@ -76,14 +75,20 @@ export default function BusinessScenePage({ scenario, repository, navigate, obje
   const current = objectId && config ? records.find((item) => recordId(item, config) === objectId) : undefined;
   const history = objectId ? state.auditEntries.filter((item) => item.entityId === objectId) : [];
   const base = `/scenes/${scenario.id}`;
-  const label = (item: Record<string, unknown>): string => scenario.id === 'S01'
-    ? (state.clients.find((client) => client.id === item.clientId)?.name ?? recordId(item, config))
-    : recordLabel(item, config);
+  function label(item: Record<string, unknown>): string {
+    if (scenario.id === 'S01') {
+      return state.clients.find((client) => client.id === item.clientId)?.name ?? recordId(item, config);
+    }
+    if (scenario.id === 'S02') {
+      return state.researchTopics.find((topic) => topic.id === item.topicId)?.title ?? recordLabel(item, config);
+    }
+    return recordLabel(item, config);
+  }
   const client = scenario.id === 'S01' ? state.clients.find((item) => item.id === objectId) : undefined;
 
   function resetSelected(): void {
     if (!objectId || !config || !RESET_SCOPE[scenario.id]) return;
-    if (!window.confirm(`${t('复位所选样例')} ${objectId}？${t('将恢复该事项的虚构初始记录。')}`)) return;
+    if (!window.confirm(`${t('复位所选样例')} ${objectId}？\n恢复${RESET_SCOPE[scenario.id]}的虚构初始记录。`)) return;
     repository.resetSecuritiesExample(scenario.id, objectId);
     setResetMessage(`${objectId} ${t('已恢复初始演示记录。')}`);
     if (!businessRecords(repository.snapshot(), scenario.id).some((item) => recordId(item, config) === objectId)) navigate(base);
@@ -102,19 +107,30 @@ export default function BusinessScenePage({ scenario, repository, navigate, obje
   if (scenario.id === 'O08' && !objectId && !formType) return <ApprovalCenterPage repository={repository} navigate={navigate} />;
 
   if (!objectId && !formType) {
+    const canCreate = !!config.forms?.length && (state.workflowProfile !== 'coarse-roles' || state.employees.find((employee) => employee.id === actorId)?.roles.includes('workflow-initiator'));
     return (
-      <section className={styles.page} aria-label={`${scenario.title}事项列表`}>
-        {!!config.forms?.length && (state.workflowProfile !== 'coarse-roles' || state.employees.find((employee) => employee.id === actorId)?.roles.includes('workflow-initiator')) && <div className={styles.formLinks}>
-          {config.forms?.map((form) => <AppLink key={form.type} href={`${base}/new/${form.type}`} navigate={navigate} className={styles.primaryLink}>{form.label}</AppLink>)}
-        </div>}
-        <h2>已有事项</h2>
-        <ul className={styles.list}>
+      <section className={`${styles.page} ${styles.listPanel}`} aria-label={`${scenario.title}事项列表`}>
+        <header className={styles.listHeader}>
+          <h2>已有事项</h2>
+          {canCreate && <div className={styles.formLinks}>
+            {config.forms?.map((form) => <AppLink key={form.type} href={`${base}/new/${form.type}`} navigate={navigate} className={styles.primaryLink}>{form.label}</AppLink>)}
+          </div>}
+        </header>
+        {records.length > 0 ? <ul className={styles.list}>
           {records.map((item) => {
             const id = recordId(item, config);
-            return <li key={id}><AppLink href={`${base}/objects/${encodeURIComponent(id)}`} navigate={navigate}><strong>{label(item)}</strong><span>{id} · {statusLabel(item.status)}</span></AppLink></li>;
+            const title = label(item);
+            return <li key={id}>
+              <AppLink href={`${base}/objects/${encodeURIComponent(id)}`} navigate={navigate}>
+                <strong>{title}</strong>
+                <span className={styles.rowMeta}>
+                  {title !== id && <span>{id}</span>}
+                  {typeof item.status === 'string' && <span className={styles.status}>{statusLabel(item.status)}</span>}
+                </span>
+              </AppLink>
+            </li>;
           })}
-        </ul>
-        {records.length === 0 && <p>暂无事项。{config.forms?.length ? '请从上方发起。' : ''}</p>}
+        </ul> : <p className={styles.empty}>暂无事项。</p>}
       </section>
     );
   }
@@ -132,31 +148,62 @@ export default function BusinessScenePage({ scenario, repository, navigate, obje
     return <PageAccessNotice message={readErrors.flatMap((error) => error.messages).join(' ')} users={users} navigate={navigate} />;
   }
 
+  const title = formType ? config.forms?.find((form) => form.type === formType)?.label : label(current ?? {});
+  const fields: DetailField[] = [];
+  if (current && scenario.id !== 'S04') {
+    if (client) {
+      fields.push(
+        { id: 'kind', label: '客户类型', value: client.kind === 'institution' ? '机构客户' : '个人客户' },
+        { id: 'manager', label: '客户经理', value: client.managerId },
+        { id: 'identity', label: '证件资料', value: current.identityDocumentNo ? '已登记' : '待补充' },
+        { id: 'contact', label: '联系方式', value: current.contactPhone ? '已登记' : '待补充' },
+        { id: 'questionnaire', label: '风险问卷', value: current.questionnaire ? '已填写' : '待填写' }
+      );
+    }
+    for (const [field, fieldLabel] of Object.entries(FIELD_LABELS)) {
+      const value = current[field];
+      const shownInTitle = value === title && ['title', 'name', 'subject', config.labelField].includes(field);
+      if (typeof value === 'string' && value && !shownInTitle) {
+        fields.push({ id: field, label: fieldLabel, value });
+      }
+    }
+    for (const [field, fieldLabel] of Object.entries(RELATION_LABELS)) {
+      const value = current[field];
+      if (typeof value === 'string' && value && value !== objectId) {
+        const path = relationPath(field, value, current);
+        fields.push({ id: field, label: fieldLabel, value: path ? <AppLink href={path} navigate={navigate}>{value}</AppLink> : value });
+      }
+    }
+  }
+
   return (
-    <div className={styles.page}>
-      <nav aria-label={t('事项导航')} className={styles.detailNav}><AppLink href={base} navigate={navigate}>← {t(scenario.title)} · {t('事项列表')}</AppLink>{scenario.id === 'S04' && <button type="button" onClick={resetSelected}>{t('复位所选样例')}</button>}</nav>
-      {scenario.id === 'S04' && resetMessage && <p role="status">{resetMessage}</p>}
+    <div className={`${styles.page} ${formType ? styles.newPage : styles.detailPage}`}>
+      <nav aria-label={t('事项导航')} className={styles.detailNav}>
+        <AppLink href={base} navigate={navigate}>← {t(scenario.title)} · {t('事项列表')}</AppLink>
+        {objectId && RESET_SCOPE[scenario.id] && <button type="button" onClick={resetSelected}>{t('复位所选样例')}</button>}
+      </nav>
+      {resetMessage && <p role="status">{resetMessage}</p>}
       {scenario.id !== 'S04' && <header className={styles.detailHeader}>
-        <h1>{formType ? config.forms?.find((form) => form.type === formType)?.label : label(current ?? {})}</h1>
-        {current && <p>编号 {objectId} · 当前状态 {statusLabel(current.status)} · 业务版本 {typeof current.businessVersion === 'number' ? current.businessVersion : '—'}</p>}
-        {objectId && RESET_SCOPE[scenario.id] && <div className={styles.resetBox}>
-          <span>可按需复位 {objectId}：恢复{RESET_SCOPE[scenario.id]}的虚构初始记录，不影响其他事项。</span>
-          <button type="button" onClick={resetSelected}>{t('复位所选样例')}</button>
-        </div>}
-        {resetMessage && <p role="status">{resetMessage}</p>}
+        <h1>{title}</h1>
+        {current && <p className={styles.detailMeta}>
+          {objectId}
+          {typeof current.status === 'string' && <span className={styles.status}>{statusLabel(current.status)}</span>}
+          {typeof current.businessVersion === 'number' && <span>版本 {current.businessVersion}</span>}
+        </p>}
       </header>}
-      {current && scenario.id !== 'S04' && <section className={styles.businessContent} aria-label="业务内容与处理记录">
-        <h2>业务内容</h2>
-        {client && <><p>客户：{client.name}（{client.id}）</p><p>客户类型：{client.kind === 'institution' ? '机构客户' : '个人客户'}；客户经理：{client.managerId}</p><p>证件资料：{current.identityDocumentNo ? '已登记' : '待补充'}；联系方式：{current.contactPhone ? '已登记' : '待补充'}；风险问卷：{current.questionnaire ? '已填写' : '待填写'}</p></>}
-        {Object.entries(FIELD_LABELS).filter(([field]) => typeof current[field] === 'string' && current[field]).map(([field, label]) => <p key={field}>{label}：{String(current[field])}</p>)}
-        {Object.entries(current).filter(([field, value]) => /^(clientId|meetingId|documentId|projectId|contactGroupId|sourceId)$/.test(field) && typeof value === 'string' && value && value !== objectId).map(([field, value]) => {
-          const path = relationPath(field, String(value), current);
-          return <p key={field}>{field}：{path ? <AppLink href={path} navigate={navigate}>{String(value)}</AppLink> : String(value)}</p>;
-        })}
-        <h2>处理记录</h2>
-        {history.length ? <ol>{history.map((entry) => <li key={entry.id}>{entry.at} · {entry.action} · {statusLabel(entry.fromStatus) === '办理中' ? '发起' : statusLabel(entry.fromStatus)} → {statusLabel(entry.toStatus)}</li>)}</ol> : <p>暂无处理记录。</p>}
+      {fields.length > 0 && <section className={styles.businessContent} aria-label="业务信息">
+        <dl className={styles.detailFields}>
+          {fields.map(({ id, label: fieldLabel, value }) => <div key={id} className={LONG_FIELDS.has(id) ? styles.longField : undefined}>
+            <dt>{fieldLabel}</dt>
+            <dd>{value}</dd>
+          </div>)}
+        </dl>
       </section>}
       {children}
+      {scenario.id !== 'S04' && history.length > 0 && <details className={styles.businessContent}>
+        <summary>处理记录（{history.length}）</summary>
+        <ol>{history.map((entry) => <li key={entry.id}>{entry.at} · {entry.action} · {entry.fromStatus ? statusLabel(entry.fromStatus) : '发起'} → {statusLabel(entry.toStatus)}</li>)}</ol>
+      </details>}
     </div>
   );
 }

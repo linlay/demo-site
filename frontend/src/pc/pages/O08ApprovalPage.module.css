@@ -1,7 +1,7 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 16px;
   color: var(--color-text-primary);
 }
 
@@ -9,7 +9,7 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  padding-bottom: 20px;
+  padding-bottom: 12px;
   border-bottom: 1px solid var(--color-border-subtle);
 }
 
@@ -50,8 +50,8 @@
 .kpiCard {
   background: var(--color-bg-surface);
   border: 1px solid var(--color-border-subtle);
-  border-radius: 12px;
-  padding: 18px 20px;
+  border-radius: var(--compact-panel-radius);
+  padding: 12px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -59,7 +59,7 @@
 }
 
 .kpiLabel {
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--color-text-muted);
 }
 
@@ -97,8 +97,8 @@
 .cardPanel {
   background: var(--color-bg-surface);
   border: 1px solid var(--color-border-subtle);
-  border-radius: 12px;
-  padding: 22px 24px;
+  border-radius: var(--compact-panel-radius);
+  padding: 16px;
   box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
@@ -126,40 +126,23 @@
 .formGrid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 14px;
+  gap: 12px;
 }
 
 .formGroup {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .formLabel {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--color-text-secondary);
 }
 
 .select, .input, .textarea {
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--color-border-default);
-  background: var(--color-bg-surface-subtle);
-  color: var(--color-text-primary);
-  font-size: 13px;
-  outline: none;
-  transition: var(--transition-smooth);
   width: 100%;
-}
-
-.select:focus, .input:focus, .textarea:focus {
-  border-color: var(--color-blue-primary);
-  box-shadow: 0 0 0 2px var(--color-blue-bg);
-}
-
-.textarea {
-  resize: vertical;
 }
 
 /* Material Checkbox List */
@@ -181,15 +164,16 @@
 .materialsList {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 12px;
   margin-top: 6px;
 }
 
 .materialLabel {
   display: inline-flex;
+  min-height: var(--compact-control-height);
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--color-text-secondary);
   cursor: pointer;
 }
@@ -254,7 +238,7 @@
   gap: 8px;
   padding-left: 20px;
   margin: 0;
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--color-text-secondary);
 }
 
@@ -272,74 +256,47 @@
 }
 
 .btnApprove {
-  padding: 8px 18px;
-  border-radius: 8px;
-  background: var(--color-emerald-primary);
-  border: 1px solid var(--color-emerald-border);
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: var(--transition-smooth);
+  background: var(--color-emerald-bg);
+  border-color: transparent;
+  color: var(--color-emerald-primary);
 }
 
 .btnApprove:hover:not(:disabled) {
-  background: var(--color-emerald-hover);
+  border-color: var(--color-emerald-border);
 }
 
 .btnReturn {
-  padding: 8px 18px;
-  border-radius: 8px;
-  background: var(--color-amber-primary);
-  border: 1px solid var(--color-amber-border);
-  color: #070d18;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: var(--transition-smooth);
+  background: var(--color-amber-bg);
+  border-color: transparent;
+  color: var(--color-amber-primary);
 }
 
 .btnReturn:hover:not(:disabled) {
-  background: #fbbf24;
+  border-color: var(--color-amber-border);
 }
 
 .btnWithdraw {
-  padding: 8px 18px;
-  border-radius: 8px;
-  background: var(--color-red-primary);
-  border: 1px solid var(--color-red-border);
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: var(--transition-smooth);
+  background: var(--color-red-bg);
+  border-color: transparent;
+  color: var(--color-red-primary);
 }
 
 .btnWithdraw:hover:not(:disabled) {
-  background: var(--color-red-hover);
+  border-color: var(--color-red-border);
 }
 
 .btnSubmit {
-  padding: 8px 20px;
-  border-radius: 8px;
-  background: var(--color-blue-primary);
-  border: 1px solid var(--color-blue-border);
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: var(--transition-smooth);
+  background: var(--color-primary-soft);
+  border-color: transparent;
+  color: var(--color-primary-strong);
 }
 
 .btnSubmit:hover:not(:disabled) {
-  background: var(--color-blue-hover);
+  background: var(--color-primary-soft-hover);
 }
 
-.btnSubmit:disabled, .btnApprove:disabled, .btnReturn:disabled, .btnWithdraw:disabled {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: var(--color-border-subtle);
-  color: var(--color-text-muted);
-  cursor: not-allowed;
+.btnSubmit:active:not(:disabled) {
+  background: var(--color-primary-soft-active);
 }
 
 .statusMessage {
@@ -350,4 +307,10 @@
   color: #93c5fd;
   font-size: 13px;
   margin: 0;
+}
+
+@media (max-width: 760px) {
+  .cardPanel {
+    padding: 12px;
+  }
 }

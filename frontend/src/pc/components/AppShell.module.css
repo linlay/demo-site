@@ -1,7 +1,9 @@
 .shell {
   display: flex;
-  min-height: 100vh;
-  background-color: var(--color-bg-canvas);
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
   color: var(--color-text-primary);
 }
 
@@ -16,7 +18,7 @@
   transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   position: sticky;
   top: 0;
-  height: 100vh;
+  height: 100%;
   z-index: 50;
 }
 
@@ -28,7 +30,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 64px;
+  height: 52px;
   padding: 0 16px;
   border-bottom: 1px solid var(--color-border-subtle);
   overflow: hidden;
@@ -73,6 +75,7 @@
   flex: 1;
   padding: 8px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -112,9 +115,8 @@
 
 .navItemActive {
   color: var(--color-text-primary);
-  background: linear-gradient(90deg, rgba(37, 99, 235, 0.3) 0%, rgba(37, 99, 235, 0.1) 100%);
-  border-color: var(--color-blue-border);
-  box-shadow: 0 0 14px rgba(37, 99, 235, 0.2);
+  background: var(--color-primary-soft);
+  border-color: var(--color-border-soft);
   font-weight: 600;
 }
 
@@ -152,7 +154,7 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 36px;
+  height: var(--compact-button-height);
   border-radius: 6px;
   border: 1px solid var(--color-border-subtle);
   background: rgba(255, 255, 255, 0.03);
@@ -174,6 +176,7 @@
   flex-direction: column;
   flex: 1;
   min-width: 0;
+  min-height: 0;
 }
 
 /* Header */
@@ -183,14 +186,13 @@
   justify-content: space-between;
   min-height: 52px;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px 12px;
   padding: 8px 16px;
   background: var(--color-bg-header);
   border-bottom: 1px solid var(--color-border-subtle);
-  position: sticky;
-  top: 0;
+  flex-shrink: 0;
   z-index: 40;
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(20px) saturate(115%);
 }
 
 .headerLeft {
@@ -225,7 +227,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
 }
 
 .statusIndicator {
@@ -268,18 +270,23 @@
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px 12px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--color-border-subtle);
-  font-size: 12.5px;
+  gap: 6px;
+  min-height: var(--compact-button-height);
+  padding-inline: 8px;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--compact-control-radius);
+  background: var(--color-neutral-soft);
   color: var(--color-text-primary);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
 }
 
+.userBadge:hover { background: var(--color-glass-hover); }
+
 .userAvatar {
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: linear-gradient(135deg, #c9a84c 0%, #b38b2d 100%);
   color: #070d18;
@@ -293,42 +300,30 @@
 /* Main Content Body */
 .mainContent {
   flex: 1;
-  padding: 16px 16px 32px;
+  padding: 12px;
   width: 100%;
-  margin: 0 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 
-.fillShell {
-  height: 100vh;
-  height: 100dvh;
-  min-height: 0;
-  overflow: hidden;
-}
-.fillShell .mainWrapper { min-height: 0; }
-.fillShell .header { flex-shrink: 0; }
 .fillShell .mainContent {
   display: flex;
   flex-direction: column;
-  min-height: 0;
-  overflow: auto;
 }
 
-.userBadge:focus-visible { outline: 2px solid var(--color-gold-primary); outline-offset: 3px; }
-
 .preferences { display: flex; align-items: center; gap: 6px; }
-.preferences button, .preferences select { min-height: 32px; padding: 4px 8px; border: 1px solid var(--color-border-default); border-radius: 6px; color: var(--color-text-primary); background: var(--color-bg-surface); cursor: pointer; }
-.preferences button:focus-visible, .preferences select:focus-visible { outline: 2px solid var(--color-blue-primary); outline-offset: 2px; }
-@media (max-width: 1150px) { .statusIndicator { display: none; } .headerRight { gap: 8px; } }
-@media (max-width: 760px) { .sidebar { width: 68px; } .brandInfo, .navItem > span:not(.navItemIcon), .navGroupTitle { display: none; } .header { padding: 8px 12px; height: auto; min-height: 64px; flex-wrap: wrap; gap: 8px; } .mainContent { padding: 20px 14px; } }
+.preferences button { min-width: var(--compact-button-height); }
+.preferences select { cursor: pointer; }
 
 .navLabel { display: grid; gap: 3px; min-width: 0; white-space: normal; line-height: 1.35; }
 .navLabel > span { font-size: 14px; }
 .navLabel small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: 400; color: var(--color-text-secondary); }
 .navItem:focus-visible, .siteNavigation:focus-visible { outline: 2px solid var(--color-blue-primary); outline-offset: 2px; }
-.siteNavigation { display: inline-flex; align-items: center; gap: 6px; color: var(--color-text-secondary); font-size: 13px; text-decoration: none; white-space: nowrap; padding: 6px; }
+.siteNavigation { display: inline-flex; align-items: center; gap: 6px; min-height: var(--compact-button-height); color: var(--color-text-secondary); font-size: 13px; text-decoration: none; white-space: nowrap; padding-inline: 6px; }
 .siteNavigation:hover { color: var(--color-blue-hover); }
 .sidebarHeader { flex-shrink: 0; }
-@media (max-width: 760px) { .navItem .navLabel { display: none; } .headerLeft { min-width: 0; } .breadcrumb { flex-wrap: wrap; } }
 
 .accountOption { display: grid; gap: 3px; padding: 3px 0; white-space: normal; }
 .accountOption > span { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
@@ -337,13 +332,24 @@
 
 .accountControl { margin-left: auto; flex-shrink: 0; }
 @media (max-width: 1150px) {
+  .statusIndicator { display: none; }
   .headerLeft { flex: 1; min-width: 0; }
   .breadcrumb { flex-wrap: wrap; }
   .accountControl { order: 1; }
   .headerRight { order: 2; flex-basis: 100%; justify-content: flex-end; }
 }
 
+.navItem { min-height: max(42px, var(--compact-button-height)); }
+
 .mainContent.mainContent h1 { font-size: 18px; line-height: 1.4; margin: 0; }
 .mainContent.mainContent h2 { font-size: 16px; line-height: 1.45; }
 .mainContent.mainContent h3 { font-size: 14px; line-height: 1.5; }
-@media (max-width: 760px) { .mainContent { padding: 12px 14px 24px; } }
+
+@media (max-width: 760px) {
+  .sidebar { width: 54px; transition: none; }
+  .sidebarHeader, .navItem { justify-content: center; padding-inline: 0; }
+  .sidebarFooter, .navContainer { padding-inline: 4px; }
+  .brandInfo, .navItem .navLabel, .navGroupTitle, .sidebarFooter { display: none; }
+  .header { padding: 6px 12px; }
+  .headerRight { justify-content: flex-start; }
+}

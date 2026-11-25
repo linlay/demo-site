@@ -1,44 +1,35 @@
 .page {
   max-width: 1080px;
   margin: 0 auto;
-  padding: 28px 24px 60px;
-  color: #1c2941;
+  color: var(--color-text-primary);
 }
 .eyebrow {
-  color: #49688c;
+  color: var(--color-gold-primary);
   font-size: 0.9rem;
   font-weight: 700;
 }
 .panel {
-  margin-top: 24px;
-  padding: 22px;
-  border: 1px solid #d9e4ef;
-  border-radius: 14px;
-  background: #f8fbff;
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--compact-panel-radius);
+  background: var(--color-bg-surface);
 }
 .grid {
   display: grid;
-  grid-template-columns: minmax(150px, 230px) minmax(240px, 1fr);
-  gap: 12px 18px;
+  grid-template-columns: minmax(120px, max-content) minmax(0, 1fr);
+  gap: 8px 12px;
   align-items: center;
-  margin: 16px 0;
+  margin: 12px 0;
 }
-.grid select,
-.grid input {
+.grid > :is(input, select, textarea) {
   width: 100%;
-  min-height: 38px;
-  padding: 7px 10px;
-  border: 1px solid #aebfd1;
-  border-radius: 7px;
-  background: white;
-  color: inherit;
-  font: inherit;
 }
 .materials {
   display: flex;
   flex-wrap: wrap;
   gap: 14px;
-  border: 1px solid #d9e4ef;
+  border: 1px solid var(--color-border-subtle);
   border-radius: 8px;
   padding: 12px;
 }
@@ -46,32 +37,37 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  min-height: var(--compact-control-height);
 }
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin: 16px 0;
+  gap: 6px;
+  margin: 12px 0;
 }
-.actions button {
-  padding: 9px 14px;
-  border: 1px solid #236299;
-  border-radius: 7px;
-  background: #236299;
-  color: white;
-  cursor: pointer;
+.actions button:only-of-type {
+  border-color: transparent;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
 }
-.actions button:disabled {
-  border-color: #bdc8d2;
-  background: #d9e0e7;
-  color: #526274;
-  cursor: not-allowed;
+.actions button:only-of-type:hover:not(:disabled) {
+  background: var(--color-primary-soft-hover);
+}
+.actions button:only-of-type:active:not(:disabled) {
+  background: var(--color-primary-soft-active);
 }
 .panel ul {
   margin-bottom: 0;
 }
-@media (max-width: 640px) {
+@media (max-width: 760px) {
+  .panel {
+    padding: 12px;
+  }
   .grid {
     grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .grid > :is(input, select, textarea):not(:last-child) {
+    margin-bottom: 8px;
   }
 }

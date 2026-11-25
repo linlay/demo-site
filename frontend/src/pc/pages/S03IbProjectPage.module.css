@@ -1,7 +1,6 @@
 .page {
   max-width: 1020px;
   margin: 0 auto;
-  padding: 28px 24px 60px;
   color: var(--color-text-primary);
 }
 .eyebrow {
@@ -11,55 +10,48 @@
 }
 .grid {
   display: grid;
-  grid-template-columns: minmax(170px, 240px) minmax(220px, 1fr);
-  gap: 12px 18px;
+  grid-template-columns: minmax(120px, max-content) minmax(0, 1fr);
+  gap: 8px 12px;
   align-items: center;
-  margin: 24px 0;
-  padding: 22px;
+  margin: 12px 0;
+  padding: 16px;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 14px;
+  border-radius: var(--compact-panel-radius);
   background: var(--color-bg-surface);
 }
-.grid input,
-.grid select {
+.grid > :is(input, select, textarea) {
   width: 100%;
-  min-height: 38px;
-  padding: 7px 10px;
-  border: 1px solid var(--color-border-default);
-  border-radius: 7px;
-  background: var(--color-bg-surface-subtle);
-  color: inherit;
-  font: inherit;
 }
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 6px;
 }
-.actions button {
-  padding: 9px 14px;
-  border: 1px solid #236299;
-  border-radius: 7px;
-  background: #236299;
-  color: white;
-  cursor: pointer;
+.actions button:only-of-type {
+  border-color: transparent;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
 }
-.actions button:disabled {
-  border-color: #bdc8d2;
-  background: #d9e0e7;
-  color: #526274;
-  cursor: not-allowed;
+.actions button:only-of-type:hover:not(:disabled) {
+  background: var(--color-primary-soft-hover);
+}
+.actions button:only-of-type:active:not(:disabled) {
+  background: var(--color-primary-soft-active);
 }
 .summary {
-  margin-top: 20px;
-  padding: 18px 22px;
+  margin-top: 12px;
+  padding: 16px;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 12px;
+  border-radius: var(--compact-panel-radius);
   background: var(--color-bg-surface-subtle);
 }
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .grid {
     grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .grid > :is(input, select, textarea):not(:last-child) {
+    margin-bottom: 8px;
   }
 }
-.page a { color: #9dc8ff; }
+.page a { color: var(--color-primary-strong); }

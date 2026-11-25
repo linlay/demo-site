@@ -1,37 +1,8 @@
-.page {
-  display: grid;
-  gap: 1.25rem;
-  max-width: 70rem;
-  margin: 0 auto;
-  padding: 1.5rem;
-}
-.page header p {
-  white-space: pre-line;
-}
-.page section {
-  padding: 1rem;
-  border: 1px solid #d8deea;
-  border-radius: 0.5rem;
-  background: #fff;
-}
-.page label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin: 0.3rem 0.8rem 0.3rem 0;
-}
-.page input,
-.page select {
-  padding: 0.35rem;
-}
-.page button {
-  display: block;
-  margin-top: 0.8rem;
-  padding: 0.45rem 0.8rem;
-  cursor: pointer;
-}
+.page { composes: page from './BusinessOperations.module.css'; }
+
 .row {
   display: flex;
-  gap: 0.8rem;
+  align-items: flex-end;
   flex-wrap: wrap;
+  gap: 8px 12px;
 }

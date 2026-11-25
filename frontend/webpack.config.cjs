@@ -33,6 +33,7 @@ module.exports = (_env, argv) => {
     output: {
       path: path.join(projectRoot, 'dist'),
       filename: 'assets/[name].[contenthash:8].js',
+      assetModuleFilename: 'assets/[contenthash][ext][query]',
       publicPath: '/',
       clean: true
     },

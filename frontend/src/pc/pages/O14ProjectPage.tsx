@@ -20,6 +20,8 @@ import {
   type ProjectTaskUpdateInput,
   type WeeklyReportGenerateInput
 } from '../service/projectCollabService';
+import { DateField } from '../components/DateField';
+import { businessStatusLabel } from './businessScene';
 import styles from './O14ProjectPage.module.css';
 
 const READ: ProjectReadInput = { actorId: 'EMP-001' };
@@ -191,7 +193,7 @@ export default function O14ProjectPage({
   useAwcpAction(reportAction);
 
   return (
-    <main className={styles.page}>
+    <section className={styles.page} aria-label="项目与任务办理">
 
       <section>
         <h2>拆解与更新任务</h2>
@@ -215,7 +217,7 @@ export default function O14ProjectPage({
             <option value="">新任务</option>
             {projectTasks.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.id} {item.title}（{item.status}）
+                {item.id} {item.title}（{businessStatusLabel(item.status)}）
               </option>
             ))}
           </select>
@@ -238,11 +240,10 @@ export default function O14ProjectPage({
         </label>
         <label>
           期限{' '}
-          <input
+          <DateField
             aria-label="任务期限"
-            type="date"
             value={taskDueDate}
-            onChange={(e) => setTaskDueDate(e.target.value)}
+            onChange={setTaskDueDate}
           />
         </label>
         <div>
@@ -319,7 +320,7 @@ export default function O14ProjectPage({
         {projectTasks.map((item) => (
           <p key={item.id}>
             {item.id} {item.title}，负责人 {item.assigneeId}， 期限 {item.dueDate}，依赖{' '}
-            {item.dependencyIds.join('、') || '无'}，状态 {item.status}，v{item.businessVersion}
+            {item.dependencyIds.join('、') || '无'}，状态 {businessStatusLabel(item.status)}，v{item.businessVersion}
           </p>
         ))}
       </section>
@@ -356,11 +357,10 @@ export default function O14ProjectPage({
         </label>
         <label>
           期限{' '}
-          <input
+          <DateField
             aria-label="里程碑期限"
-            type="date"
             value={milestoneDueDate}
-            onChange={(e) => setMilestoneDueDate(e.target.value)}
+            onChange={setMilestoneDueDate}
           />
         </label>
         <div>
@@ -405,7 +405,7 @@ export default function O14ProjectPage({
           .filter((item) => item.projectId === projectId)
           .map((item) => (
             <p key={item.id}>
-              {item.id} 状态 {item.status}（从关联任务和演示时钟计算）
+              {item.id} · {businessStatusLabel(item.status)}
             </p>
           ))}
       </section>
@@ -433,12 +433,12 @@ export default function O14ProjectPage({
               </p>
               <p>
                 任务来源：
-                {item.taskFacts.map((fact) => `${fact.id} v${fact.businessVersion} ${fact.status}`).join('；')}。
+                {item.taskFacts.map((fact) => `${fact.id} v${fact.businessVersion} ${businessStatusLabel(fact.status)}`).join('；')}。
               </p>
             </article>
           ))}
       </section>
       {message && <p role="status">{message}</p>}
-    </main>
+    </section>
   );
 }

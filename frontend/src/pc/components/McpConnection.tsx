@@ -39,7 +39,7 @@ export function McpConnection() {
       >
         <ApiOutlined /> {t('MCP 连接')}
       </button>
-      <Modal title={t('MCP 连接')} open={open} onCancel={() => setOpen(false)} footer={null} width={620}>
+      <Modal title={t('MCP 连接')} open={open} onCancel={() => setOpen(false)} footer={null} centered width={640}>
         {connection ? (
           <div className={styles.content}>
             <div>

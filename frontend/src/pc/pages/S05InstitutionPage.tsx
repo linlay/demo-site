@@ -14,6 +14,7 @@ import {
   ROADSHOW_RESERVE_SCHEMA,
   SERVICE_FOLLOWUP_SCHEMA
 } from '../../common/awcp/institutionSchemas';
+import type { InstitutionNeed } from '../../common/fixtures/types';
 import type { DemoRepository } from '../../common/store/repository';
 import {
   InstitutionService,
@@ -26,7 +27,18 @@ import {
   type ServiceFollowupInput,
   type ServiceMutationInput
 } from '../service/institutionService';
+import { DateField } from '../components/DateField';
 import styles from './S05InstitutionPage.module.css';
+
+const NEED_STATUS: Record<InstitutionNeed['status'], string> = {
+  new: '待办理',
+  returned: '已退回',
+  reserved: '已预约',
+  packaged: '资料已备齐',
+  invited: '已模拟邀请',
+  'minutes-recorded': '已登记纪要',
+  completed: '已完成'
+};
 
 const QUERY: InstitutionQueryInput = { actorId: 'EMP-001', institutionId: 'INST-001' };
 const ENTITLEMENT: EntitlementInput = { actorId: 'EMP-001', needId: 'SNEED-001' };
@@ -121,12 +133,15 @@ export default function S05InstitutionPage({
   const meeting = state.meetings.find((item) => item.id === roadshow?.meetingId);
   const profile = state.institutionProfiles.find((item) => item.id === need?.institutionId);
   const entitlement = need ? service.entitlement({ actorId, needId: need.id }) : null;
+  const reasons = entitlement?.reasons;
+  const entitlementReasons = Array.isArray(reasons) ? reasons.join('、') : '';
+  const institutionNeeds = state.institutionNeeds.filter((item) => item.institutionId === profile?.id);
   const savedMaterialIds = need?.requestedMaterialIds.join(',') ?? '';
   useEffect(() => setMaterialIds(savedMaterialIds), [needId, need?.businessVersion, savedMaterialIds]);
-  function run(task: () => { needId: string; status: string; businessVersion: number }): void {
+  function run(task: () => { needId: string; status: InstitutionNeed['status']; businessVersion: number }): void {
     try {
       const result = task();
-      setMessage(`${result.needId}：${result.status}，版本 ${result.businessVersion}`);
+      setMessage(`${result.needId} · ${NEED_STATUS[result.status]}`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : '操作失败。');
     }
@@ -258,18 +273,25 @@ export default function S05InstitutionPage({
   };
   useAwcpAction(summaryAction);
   return (
-    <main className={styles.page}>
-
+    <section className={styles.page} aria-label="机构服务">
       <section>
-        <h2>机构需求与服务范围</h2>
-        <p>
-          机构 {profile?.id} / 客户 <a href={`/scenes/S01/objects/${encodeURIComponent(profile?.clientId ?? '')}`}>{profile?.clientId}</a>；项目 <a href={`/scenes/${profile?.projectId.startsWith('IBP-') ? 'S03' : 'O14'}/objects/${encodeURIComponent(profile?.projectId ?? '')}`}>{profile?.projectId}</a>；通讯分组 <a href={`/scenes/O02/objects/${encodeURIComponent(profile?.contactGroupId ?? '')}`}>{profile?.contactGroupId}</a>
-          ；演示规则版本 {state.institutionPolicy.version}。
-        </p>
-        <p>
-          状态 {need?.status === 'new' ? '待办理' : need?.status === 'returned' ? '已退回' : need?.status === 'completed' ? '已完成' : need?.status}；版本 {need?.businessVersion}；服务范围核对 {entitlement?.eligible ? '通过' : '受阻'}；{need?.returnReason ? `退回原因：${need.returnReason}；` : ''}原因{' '}
-          {entitlement && Array.isArray(entitlement.reasons) ? entitlement.reasons.join('；') || '无' : '无'}。
-        </p>
+        <h2>机构需求</h2>
+        {profile && (
+          <p className={styles.summary}>
+            <span>机构 {profile.id}</span>
+            <a href={`/scenes/S01/objects/${encodeURIComponent(profile.clientId)}`}>客户 {profile.clientId}</a>
+            <a href={`/scenes/${profile.projectId.startsWith('IBP-') ? 'S03' : 'O14'}/objects/${encodeURIComponent(profile.projectId)}`}>项目 {profile.projectId}</a>
+            <a href={`/scenes/O02/objects/${encodeURIComponent(profile.contactGroupId)}`}>通讯分组 {profile.contactGroupId}</a>
+          </p>
+        )}
+        {need && (
+          <p className={styles.summary}>
+            <strong>{NEED_STATUS[need.status]}</strong>
+            <span>{entitlement?.eligible ? '服务范围通过' : '服务范围受阻'}</span>
+          </p>
+        )}
+        {need?.returnReason && <p>退回原因：{need.returnReason}</p>}
+        {entitlementReasons && <p>{entitlementReasons}</p>}
         <ul>
           {state.institutionMaterials.map((item) => (
             <li key={item.id}>
@@ -277,197 +299,215 @@ export default function S05InstitutionPage({
             </li>
           ))}
         </ul>
-        <label>
-          资料 ID（逗号分隔）{' '}
-          <input aria-label="资料 ID" value={materialIds} onChange={(e) => setMaterialIds(e.target.value)} />
-        </label>
-        <label>补正理由 <input aria-label="补正理由" value={revisionReason} onChange={(e) => setRevisionReason(e.target.value)} /></label>
-        <button
-          disabled={!materialIds.trim() || !revisionReason.trim()}
-          onClick={() =>
-            run(() =>
-              service.revise({
-                actorId,
-                needId,
-                materialIds: materialIds
-                  .split(',')
-                  .map((item) => item.trim())
-                  .filter(Boolean),
-                reason: revisionReason,
-                expectedVersion: need?.businessVersion ?? 0,
-                idempotencyKey: key()
-              })
-            )
-          }
-        >
-          补正需求
-        </button>
+        <div className={styles.operation}>
+          <label>
+            资料 ID
+            <input aria-label="资料 ID" title="多个 ID 用逗号分隔" placeholder="多个 ID 用逗号分隔" value={materialIds} onChange={(e) => setMaterialIds(e.target.value)} />
+          </label>
+          <label>补正理由 <input aria-label="补正理由" value={revisionReason} onChange={(e) => setRevisionReason(e.target.value)} /></label>
+          <button
+            disabled={!materialIds.trim() || !revisionReason.trim()}
+            onClick={() =>
+              run(() =>
+                service.revise({
+                  actorId,
+                  needId,
+                  materialIds: materialIds
+                    .split(',')
+                    .map((item) => item.trim())
+                    .filter(Boolean),
+                  reason: revisionReason,
+                  expectedVersion: need?.businessVersion ?? 0,
+                  idempotencyKey: key()
+                })
+              )
+            }
+          >
+            补正需求
+          </button>
+        </div>
       </section>
       <section>
         <h2>预约与资料包</h2>
-        <label>
-          会议室{' '}
-          <select aria-label="会议室" value={resourceId} onChange={(e) => setResourceId(e.target.value)}>
-            <option value="">请选择</option>
-            {state.meetingResources.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.id} {item.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          开始{' '}
-          <input
-            aria-label="路演开始"
-            type="datetime-local"
-            value={startAt}
-            onChange={(e) => setStartAt(e.target.value)}
-          />
-        </label>
-        <label>
-          结束{' '}
-          <input aria-label="路演结束" type="datetime-local" value={endAt} onChange={(e) => setEndAt(e.target.value)} />
-        </label>
-        <button
-          disabled={!resourceId || !startAt || !endAt}
-          onClick={() =>
-            run(() =>
-              service.reserve({
-                actorId,
-                needId,
-                resourceId,
-                startAt: localInstant(startAt),
-                endAt: localInstant(endAt),
-                expectedVersion: need?.businessVersion ?? 0,
-                idempotencyKey: key()
-              })
-            )
-          }
-        >
-          预约路演
-        </button>
-        <button
-          disabled={!materialIds.trim()}
-          onClick={() =>
-            run(() =>
-              service.createPackage({
-                actorId,
-                needId,
-                materialIds: materialIds
-                  .split(',')
-                  .map((item) => item.trim())
-                  .filter(Boolean),
-                expectedVersion: need?.businessVersion ?? 0,
-                idempotencyKey: key()
-              })
-            )
-          }
-        >
-          制作资料包
-        </button>
-        <p>
-          路演 {roadshow?.id ?? '无'}；共享会议 {meeting ? <a href={`/scenes/O05/objects/${encodeURIComponent(meeting.id)}`}>{meeting.id}</a> : '无'}；资料包 {roadshow?.packageId ?? '无'}。
-        </p>
+        <div className={styles.operation}>
+          <label>
+            会议室{' '}
+            <select aria-label="会议室" value={resourceId} onChange={(e) => setResourceId(e.target.value)}>
+              <option value="">请选择</option>
+              {state.meetingResources.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.id} {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            路演开始
+            <DateField
+              aria-label="路演开始"
+              withTime
+              value={startAt}
+              onChange={setStartAt}
+            />
+          </label>
+          <label>
+            路演结束
+            <DateField aria-label="路演结束" withTime value={endAt} onChange={setEndAt} />
+          </label>
+          <button
+            disabled={!resourceId || !startAt || !endAt}
+            onClick={() =>
+              run(() =>
+                service.reserve({
+                  actorId,
+                  needId,
+                  resourceId,
+                  startAt: localInstant(startAt),
+                  endAt: localInstant(endAt),
+                  expectedVersion: need?.businessVersion ?? 0,
+                  idempotencyKey: key()
+                })
+              )
+            }
+          >
+            预约路演
+          </button>
+          <button
+            disabled={!materialIds.trim()}
+            onClick={() =>
+              run(() =>
+                service.createPackage({
+                  actorId,
+                  needId,
+                  materialIds: materialIds
+                    .split(',')
+                    .map((item) => item.trim())
+                    .filter(Boolean),
+                  expectedVersion: need?.businessVersion ?? 0,
+                  idempotencyKey: key()
+                })
+              )
+            }
+          >
+            制作资料包
+          </button>
+        </div>
+        {(roadshow || meeting) && (
+          <p className={styles.summary}>
+            {roadshow && <span>路演 {roadshow.id}</span>}
+            {meeting && <a href={`/scenes/O05/objects/${encodeURIComponent(meeting.id)}`}>会议 {meeting.id}</a>}
+            {roadshow?.packageId && <span>资料包 {roadshow.packageId}</span>}
+          </p>
+        )}
       </section>
       <section>
         <h2>模拟邀请、纪要与回访</h2>
-        <button
-          disabled={!roadshow?.packageId}
-          onClick={() =>
-            run(() =>
-              service.invite({ actorId, needId, expectedVersion: need?.businessVersion ?? 0, idempotencyKey: key() })
-            )
-          }
-        >
-          模拟邀请
-        </button>
-        <p>邀请记录 {roadshow?.invitationId ?? '无'}；不会发送外部消息。</p>
-        <button
-          disabled={!meeting}
-          onClick={() => {
-            if (!meeting) {
-              setMessage('请先预约路演。');
-              return;
+        <div className={styles.operation}>
+          <button
+            disabled={!roadshow?.packageId}
+            onClick={() =>
+              run(() =>
+                service.invite({ actorId, needId, expectedVersion: need?.businessVersion ?? 0, idempotencyKey: key() })
+              )
             }
-            repository.clock.advanceBy(
-              Math.max(0, Date.parse(meeting.endAt) - Date.parse(repository.clock.now()) + 60_000)
-            );
-            setRevision((value) => value + 1);
-            setMessage('演示时钟已推进到会议结束后。');
-          }}
-        >
-          推进演示时钟到会议结束
-        </button>
-        <label>
-          议程 <input aria-label="议程" value={agenda} onChange={(e) => setAgenda(e.target.value)} />
-        </label>
-        <label>
-          决定（逗号分隔） <input aria-label="决定" value={decisions} onChange={(e) => setDecisions(e.target.value)} />
-        </label>
-        <button
-          disabled={!agenda.trim() || !decisions.trim()}
-          onClick={() =>
-            run(() =>
-              service.recordMinutes({
-                actorId,
-                needId,
-                agenda,
-                decisions: decisions
-                  .split(',')
-                  .map((item) => item.trim())
-                  .filter(Boolean),
-                expectedVersion: need?.businessVersion ?? 0,
-                idempotencyKey: key()
-              })
-            )
-          }
-        >
-          登记纪要
-        </button>
-        <label>
-          回访内容{' '}
-          <input aria-label="回访内容" value={followupNote} onChange={(e) => setFollowupNote(e.target.value)} />
-        </label>
-        <label>
-          回访结果{' '}
-          <select
-            aria-label="回访结果"
-            value={outcome}
-            onChange={(e) => setOutcome(e.target.value as ServiceFollowupInput['outcome'])}
           >
-            <option value="">请选择</option>
-            <option value="satisfied">已满足</option>
-            <option value="needs-action">需后续行动</option>
-          </select>
-        </label>
-        <button
-          disabled={!followupNote.trim() || !outcome}
-          onClick={() =>
-            run(() =>
-              service.followup({
-                actorId,
-                needId,
-                note: followupNote,
-                outcome: outcome as ServiceFollowupInput['outcome'],
-                expectedVersion: need?.businessVersion ?? 0,
-                idempotencyKey: key()
-              })
-            )
-          }
-        >
-          登记回访
-        </button>
-        <p>
-          纪要 {roadshow?.minutesId ?? '无'}；回访 {roadshow?.followupId ?? '无'}。
-        </p>
+            模拟邀请
+          </button>
+        </div>
+        {roadshow?.invitationId && <p className={styles.summary}>邀请 {roadshow.invitationId}</p>}
+        <div className={styles.operation}>
+          <button
+            disabled={!meeting}
+            onClick={() => {
+              if (!meeting) {
+                setMessage('请先预约路演。');
+                return;
+              }
+              repository.clock.advanceBy(
+                Math.max(0, Date.parse(meeting.endAt) - Date.parse(repository.clock.now()) + 60_000)
+              );
+              setRevision((value) => value + 1);
+              setMessage('演示时钟已推进到会议结束后。');
+            }}
+          >
+            推进演示时钟到会议结束
+          </button>
+          <label>
+            议程 <input aria-label="议程" value={agenda} onChange={(e) => setAgenda(e.target.value)} />
+          </label>
+          <label>
+            决定 <input aria-label="决定" title="多项决定用逗号分隔" placeholder="多项决定用逗号分隔" value={decisions} onChange={(e) => setDecisions(e.target.value)} />
+          </label>
+          <button
+            disabled={!agenda.trim() || !decisions.trim()}
+            onClick={() =>
+              run(() =>
+                service.recordMinutes({
+                  actorId,
+                  needId,
+                  agenda,
+                  decisions: decisions
+                    .split(',')
+                    .map((item) => item.trim())
+                    .filter(Boolean),
+                  expectedVersion: need?.businessVersion ?? 0,
+                  idempotencyKey: key()
+                })
+              )
+            }
+          >
+            登记纪要
+          </button>
+        </div>
+        <div className={styles.operation}>
+          <label>
+            回访内容{' '}
+            <input aria-label="回访内容" value={followupNote} onChange={(e) => setFollowupNote(e.target.value)} />
+          </label>
+          <label>
+            回访结果{' '}
+            <select
+              aria-label="回访结果"
+              value={outcome}
+              onChange={(e) => setOutcome(e.target.value as ServiceFollowupInput['outcome'])}
+            >
+              <option value="">请选择</option>
+              <option value="satisfied">已满足</option>
+              <option value="needs-action">需后续行动</option>
+            </select>
+          </label>
+          <button
+            disabled={!followupNote.trim() || !outcome}
+            onClick={() =>
+              run(() =>
+                service.followup({
+                  actorId,
+                  needId,
+                  note: followupNote,
+                  outcome: outcome as ServiceFollowupInput['outcome'],
+                  expectedVersion: need?.businessVersion ?? 0,
+                  idempotencyKey: key()
+                })
+              )
+            }
+          >
+            登记回访
+          </button>
+        </div>
+        {roadshow?.minutesId && <p className={styles.summary}>纪要 {roadshow.minutesId}</p>}
+        {roadshow?.followupId && <p className={styles.summary}>回访 {roadshow.followupId}</p>}
       </section>
       <section>
-        <h2>服务汇总</h2>
-        <p>机构 {profile?.id}：共 {state.institutionNeeds.filter((item) => item.institutionId === profile?.id).length} 项需求，已完成 {state.institutionNeeds.filter((item) => item.institutionId === profile?.id && item.status === 'completed').length} 项。</p>
-        <ul>{state.institutionNeeds.filter((item) => item.institutionId === profile?.id).map((item) => <li key={item.id}><a href={`/scenes/S05/objects/${encodeURIComponent(item.id)}`}>{item.title}</a>（{item.id}）· {item.status === 'new' ? '待办理' : item.status === 'returned' ? '已退回' : item.status === 'completed' ? '已完成' : item.status}{item.returnReason ? ` · 退回原因：${item.returnReason}` : ''}</li>)}</ul>
+        <h2>机构需求列表</h2>
+        <ul>
+          {institutionNeeds.map((item) => (
+            <li key={item.id}>
+              <a href={`/scenes/S05/objects/${encodeURIComponent(item.id)}`}>{item.title}</a> · {NEED_STATUS[item.status]}
+            </li>
+          ))}
+        </ul>
       </section>
-      <p role="status">{message}</p>
-    </main>
+      {message && <p role="status">{message}</p>}
+    </section>
   );
 }

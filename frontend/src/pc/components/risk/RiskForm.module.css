@@ -1,55 +1,25 @@
 .form {
   display: grid;
-  gap: 20px;
+  gap: 16px;
   color: var(--color-text-primary);
   font-size: 13px;
   min-width: 0;
 }
-.form input,
-.form select,
-.form textarea {
+.form :is(input:not([type='checkbox'], [type='radio'], [data-date-field] input), select, textarea, [data-date-field]) {
   width: 100%;
-  min-width: 0;
-  padding: 9px 11px;
-  border: 1px solid var(--color-border-default);
-  border-radius: 5px;
-  background: var(--color-bg-surface);
-  color: var(--color-text-primary);
-  font: inherit;
 }
-.form textarea {
-  resize: vertical;
-  line-height: 1.7;
-}
-.form :is(input, select, textarea):disabled,
-.form input[readonly] {
-  background: var(--color-bg-surface-subtle);
-  color: var(--color-text-secondary);
-}
-.form input[type='checkbox'] {
-  width: 15px;
-  height: 15px;
-  padding: 0;
+.form input:is([type='checkbox'], [type='radio']) {
+  width: 16px;
+  height: 16px;
   accent-color: var(--color-blue-primary);
 }
-.form :is(input, select, textarea)[aria-invalid='true'] {
-  border-color: var(--color-red-primary);
-}
-.form :is(button, a, input, select, textarea, summary):focus-visible {
-  outline: 2px solid var(--color-blue-hover);
-  outline-offset: 3px;
-}
-.form button {
-  cursor: pointer;
-  font: inherit;
-}
-.form button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
+.form summary:focus-visible {
+  outline: 2px solid var(--color-blue-primary);
+  outline-offset: 2px;
 }
 .toolbar {
   display: flex;
-  gap: 24px;
+  gap: 12px;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
@@ -72,7 +42,7 @@
   gap: 8px;
   padding: 12px 16px;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 8px;
+  border-radius: var(--compact-panel-radius);
   background: var(--color-bg-surface);
 }
 .flowStep {
@@ -101,12 +71,12 @@
 .section {
   background: var(--color-bg-surface);
   border: 1px solid var(--color-border-subtle);
-  border-radius: 8px;
+  border-radius: var(--compact-panel-radius);
   min-width: 0;
   overflow: hidden;
 }
 .section > summary {
-  padding: 20px 24px;
+  padding: 16px;
   color: var(--color-blue-hover);
   cursor: pointer;
   font-weight: 600;
@@ -116,20 +86,21 @@
   font-size: 10px;
 }
 .sectionBody {
-  padding: 4px 24px 24px;
+  padding: 0 16px 16px;
   display: grid;
-  gap: 20px;
+  gap: 16px;
 }
 .fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px 24px;
+  gap: 12px;
 }
 .field {
   display: grid;
-  gap: 9px;
+  gap: 4px;
   color: var(--color-text-primary);
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 16px;
   min-width: 0;
 }
 .field > span {
@@ -141,17 +112,16 @@
 }
 .fieldError {
   color: var(--color-red-primary) !important;
-  font-size: 11px;
-  line-height: 1.6;
+  font-size: 12px;
+  line-height: 18px;
   display: block;
-  margin-top: 4px !important;
 }
 .checkGroup {
   border: 0;
   padding: 0;
   margin: 0;
   display: flex;
-  gap: 22px;
+  gap: 8px 12px;
   flex-wrap: wrap;
 }
 .checkGroup legend {
@@ -160,20 +130,21 @@
 .checkGroup label {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
+  min-height: var(--compact-control-height);
 }
 .contactFields {
   display: grid;
-  gap: 20px;
-  padding: 20px;
-  border-radius: 6px;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--compact-control-radius);
   background: var(--color-bg-surface-subtle);
 }
 .tabs {
   display: flex;
   border-bottom: 1px solid var(--color-border-subtle);
-  padding: 0 24px;
-  gap: 28px;
+  padding: 0 16px;
+  gap: 8px;
   overflow-x: auto;
 }
 .tabs button {
@@ -182,7 +153,7 @@
   border-radius: 0;
   background: transparent;
   color: var(--color-text-secondary);
-  padding: 18px 0;
+  padding: 0 8px;
   white-space: nowrap;
 }
 .tabs button[aria-selected='true'] {
@@ -200,8 +171,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 20px;
-  padding-top: 20px;
+  gap: 12px;
+  padding-top: 12px;
 }
 .tableToolbar h3 {
   margin: 0 0 8px;
@@ -218,26 +189,29 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  border-radius: 5px;
-  padding: 9px 15px;
-  font-size: 13px;
-  white-space: nowrap;
+  gap: 4px;
 }
 .primary {
-  background: var(--color-blue-primary);
-  border: 1px solid var(--color-blue-primary);
-  color: #fff;
+  background: var(--color-primary-soft);
+  border-color: transparent;
+  color: var(--color-primary-strong);
 }
-.secondary {
-  background: var(--color-bg-surface);
-  border: 1px solid var(--color-border-default);
-  color: var(--color-text-primary);
+.primary:hover:not(:disabled) {
+  background: var(--color-primary-soft-hover);
 }
-.danger {
+.primary:active:not(:disabled) {
+  background: var(--color-primary-soft-active);
+}
+.danger,
+.iconButton {
   background: var(--color-red-bg);
-  border: 1px solid var(--color-red-border);
+  border-color: transparent;
   color: var(--color-red-primary);
+}
+.danger:hover:not(:disabled),
+.iconButton:hover:not(:disabled) {
+  background: var(--color-red-bg);
+  border-color: var(--color-red-border);
 }
 .tableScroll {
   overflow-x: auto;
@@ -254,21 +228,22 @@
 .readTable th {
   font-size: 12px;
   font-weight: 600;
-  padding: 13px 12px;
+  height: 36px;
+  padding: 4px 10px;
   background: var(--color-bg-surface-subtle);
   white-space: nowrap;
   border-bottom: 1px solid var(--color-border-subtle);
 }
 .editTable td,
 .readTable td {
-  padding: 13px 10px;
+  height: max(40px, calc(var(--compact-button-height) + 8px));
+  padding: 4px 10px;
   border-bottom: 1px solid var(--color-border-subtle);
-  vertical-align: top;
-  font-size: 12px;
+  vertical-align: middle;
+  font-size: 13px;
+  line-height: 20px;
 }
-.editTable input,
-.editTable select,
-.editTable textarea {
+.editTable :is(input:not([data-date-field] input), select, textarea, [data-date-field]) {
   min-width: 130px;
 }
 .editTable input[type='number'] {
@@ -277,12 +252,12 @@
 .editTable textarea {
   min-width: 200px;
 }
+.editTable :is(th, td):last-child {
+  text-align: center;
+}
 .iconButton {
-  border: 0;
-  padding: 8px;
-  background: var(--color-red-bg);
-  color: var(--color-red-primary);
-  border-radius: 5px;
+  width: var(--compact-button-height);
+  padding: 0;
 }
 .tableFooter {
   display: flex;
@@ -332,15 +307,15 @@
   bottom: 12px;
   z-index: 10;
   display: flex;
-  gap: 10px;
+  gap: 6px;
   flex-wrap: wrap;
   align-items: center;
-  padding: 14px 20px;
+  padding: 12px 16px;
   background: var(--color-bg-glass);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(20px) saturate(115%);
   border: 1px solid var(--color-border-default);
   box-shadow: var(--shadow-card);
-  border-radius: 8px;
+  border-radius: var(--compact-panel-radius);
 }
 .stickyActions > span {
   margin-right: auto;
@@ -416,14 +391,13 @@
     grid-template-columns: 1fr;
   }
   .sectionBody {
-    padding: 4px 16px 18px;
+    padding: 0 12px 12px;
   }
   .section > summary {
-    padding: 18px 16px;
+    padding: 12px;
   }
   .tabs {
-    padding: 0 16px;
-    gap: 20px;
+    padding: 0 12px;
   }
   .flow {
     gap: 8px;

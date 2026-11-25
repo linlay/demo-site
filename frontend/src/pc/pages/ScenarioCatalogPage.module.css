@@ -1,6 +1,7 @@
 .catalogContainer {
   display: grid;
-  gap: 20px;
+  gap: 16px;
+  min-width: 0;
   color: var(--color-text-primary);
 }
 .heading {
@@ -22,18 +23,14 @@
 .search {
   display: flex;
   align-items: center;
-  gap: 12px;
-  font-size: 13px;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
 }
 .search input {
-  width: min(560px, 100%);
+  width: min(280px, 100%);
   min-width: 0;
-  padding: 8px 12px;
-  font: inherit;
-  border: 1px solid var(--color-border-default);
-  border-radius: 6px;
-  color: var(--color-text-primary);
-  background: var(--color-bg-surface);
 }
 .groupHeading {
   margin: 0 0 10px;
@@ -44,7 +41,7 @@
 }
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr));
   gap: 8px;
   padding: 0;
   margin: 0;
@@ -57,10 +54,13 @@
   gap: 5px 8px;
   padding: 12px;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 6px;
+  border-radius: var(--compact-panel-radius);
   text-decoration: none;
-  background: var(--color-bg-surface);
+  background: var(--color-bg-surface-subtle);
   color: var(--color-text-primary);
+}
+@supports (backdrop-filter: blur(20px)) {
+  .cardLink { background: var(--color-bg-surface); backdrop-filter: blur(20px) saturate(115%); }
 }
 .cardLink strong {
   font-size: 13px;
@@ -79,7 +79,11 @@
   border-color: var(--color-blue-border);
   background: var(--color-blue-bg);
 }
-.catalogContainer :is(a, input):focus-visible {
+.catalogContainer a:focus-visible {
   outline: 2px solid var(--color-blue-primary);
   outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .search { font-size: 13px; line-height: 18px; }
+  .search input { flex: 1; }
 }

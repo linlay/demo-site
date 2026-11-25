@@ -5,6 +5,7 @@ import { useState, type FormEvent, type ReactElement } from 'react';
 
 import { completed, describeAction } from '../../common/awcp/contracts';
 import type { TravelSubmitInput, TravelService } from '../service/travelService';
+import { DateField } from './DateField';
 import styles from './TravelSubmitForm.module.css';
 
 const TRAVEL_SCHEMA = {
@@ -165,19 +166,19 @@ export function TravelSubmitForm({ service }: TravelSubmitFormProps): ReactEleme
           required
         />
         <label htmlFor="travel-start">开始时间（北京时间）</label>
-        <input
+        <DateField
           id="travel-start"
-          type="datetime-local"
+          withTime
           value={startLocal}
-          onChange={(event) => setStartLocal(event.target.value)}
+          onChange={setStartLocal}
           required
         />
         <label htmlFor="travel-end">结束时间（北京时间）</label>
-        <input
+        <DateField
           id="travel-end"
-          type="datetime-local"
+          withTime
           value={endLocal}
-          onChange={(event) => setEndLocal(event.target.value)}
+          onChange={setEndLocal}
           required
         />
         <label htmlFor="travel-amount">预计金额（分）</label>
