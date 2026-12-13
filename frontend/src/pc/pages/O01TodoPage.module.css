@@ -56,16 +56,19 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
-.metrics article {
+.metricCard {
   padding: 12px;
   display: flex;
   align-items: flex-start;
   gap: 12px;
+  min-width: 0;
   background: var(--color-bg-surface);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--compact-panel-radius);
+  text-align: left;
 }
-.metrics article p {
+.metricText {
+  min-width: 0;
   font-size: 12px;
   color: var(--color-text-secondary);
 }
@@ -170,34 +173,37 @@
   border-radius: var(--compact-panel-radius);
   overflow: hidden;
 }
-.metrics article, .shortcut, .todoPanel, .detail {
+.metricCard, .shortcut, .todoPanel, .detail {
   box-shadow: var(--shadow-card);
 }
 @supports (backdrop-filter: blur(20px)) {
-  .metrics article, .shortcut, .todoPanel, .detail { backdrop-filter: blur(20px) saturate(115%); }
+  .metricCard, .shortcut, .todoPanel, .detail { backdrop-filter: blur(20px) saturate(115%); }
 }
 @supports not (backdrop-filter: blur(20px)) {
-  .metrics article, .shortcut, .todoPanel, .detail { background: var(--color-bg-surface-subtle); }
+  .metricCard, .shortcut, .todoPanel, .detail { background: var(--color-bg-surface-subtle); }
+}
+.metricCard:hover {
+  border-color: var(--color-primary-border);
+}
+.metricCard[aria-pressed='true'] {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary-border);
+}
+.metricCard[aria-pressed='true'] .metricText {
+  color: var(--color-primary-strong);
 }
 .panelHeading {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: 8px;
   padding: 12px 16px;
 }
 .panelHeading h2 {
   display: flex;
   gap: 9px;
   align-items: center;
-}
-.count {
-  display: inline-block;
-  background: var(--color-blue-bg);
-  color: var(--color-blue-hover);
-  border-radius: 5px;
-  padding: 2px 6px;
-  font-size: 11px;
 }
 .panelHeading p {
   font-size: 11px;
@@ -235,7 +241,7 @@
   vertical-align: middle;
   border-bottom: 1px solid var(--color-border-subtle);
 }
-.todoTable :is(th, td):nth-last-child(-n + 2) { text-align: center; }
+.todoTable .centeredColumn { text-align: center; }
 .todoTable tbody tr:hover {
   background: var(--color-bg-surface-subtle);
 }
@@ -246,12 +252,12 @@
   min-width: 190px;
 }
 .todoSubject a {
-  color: var(--color-text-primary);
+  color: var(--color-primary-strong);
   font-weight: 600;
   line-height: 1.6;
 }
-.todoSubject a:hover {
-  color: var(--color-blue-hover);
+.todoSubject a:is(:hover, :focus-visible) {
+  text-decoration: underline;
 }
 .todoSubject small {
   display: block;
@@ -311,7 +317,7 @@
   cursor: pointer;
   white-space: nowrap;
 }
-.processButton, .rowLink {
+.processButton {
   display: inline-grid;
   place-items: center;
   min-height: var(--compact-button-height);
@@ -323,7 +329,7 @@
   color: var(--color-primary-strong);
   font-size: 16px;
 }
-.processButton:hover, .rowLink:hover, .secondaryButton:hover {
+.processButton:hover, .secondaryButton:hover {
   background: var(--color-glass-hover);
 }
 .textLink {
@@ -333,13 +339,6 @@
   min-height: var(--compact-button-height);
   color: var(--color-primary-strong);
   font-size: 13px;
-}
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
 }
 .primaryButton {
   background: var(--color-primary-soft);
@@ -421,10 +420,6 @@
   .launch {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .metrics article {
-    padding: 12px;
-    gap: 12px;
-  }
 }
 @media (max-width: 1000px) {
   .heading {
@@ -435,7 +430,7 @@
   .actor {
     width: 100%;
   }
-  .metrics article {
+  .metricCard {
     flex-direction: column;
   }
   .panelHeading {
@@ -448,8 +443,9 @@
   .metrics {
     gap: 8px;
   }
-  .metrics article {
-    padding: 14px 10px;
+  .metricCard {
+    padding: 10px 8px;
+    gap: 6px;
   }
   .metricIcon {
     width: 30px;
@@ -478,9 +474,6 @@
 }
 
 .heading h1 { font-size: 22px; }
-.tabs { display: flex; gap: 4px; }
-.tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 0 8px; color: var(--color-text-secondary); font-size: 13px; }
-.tabs button[aria-selected='true'] { border-bottom-color: var(--color-blue-primary); color: var(--color-blue-hover); }
 .listFilters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; font-size: 12px; color: var(--color-text-secondary); }
 .listFilters label { display: flex; align-items: center; gap: 6px; }
 .listFilters label > :last-child { width: min(var(--filter-width, 144px), 100%); min-width: 0; }

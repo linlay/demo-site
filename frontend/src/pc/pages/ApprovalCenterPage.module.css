@@ -175,7 +175,7 @@
   font-size: 12px;
   line-height: 18px;
 }
-.tableScroll :is(th, td):is(:first-child, :nth-child(6), :nth-child(7), :last-child) { text-align: center; }
+.tableScroll :is(th, td):is(:first-child, :nth-child(6), :nth-child(7)) { text-align: center; }
 .summary {
   max-width: 200px;
   overflow: hidden;
@@ -210,15 +210,3 @@
   .filters > label > :last-child { flex: 1; }
   .batch label { width: 100%; }
 }
-
-.tableScroll :is(th, td):last-child {
-  position: sticky;
-  right: 0;
-  z-index: 1;
-  background: var(--color-bg-surface-subtle);
-  box-shadow: -1px 0 var(--color-border-subtle);
-  white-space: nowrap;
-}
-.tableScroll th:last-child { background: var(--color-bg-surface-subtle); }
-
-.tableScroll tr:hover td:last-child { background: var(--color-bg-surface-elevated); }

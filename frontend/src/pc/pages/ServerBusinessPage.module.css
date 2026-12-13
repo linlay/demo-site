@@ -51,17 +51,30 @@
 }
 .metrics {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
-.metrics article {
+.metrics .metric {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 52px;
   padding: 12px;
   background: var(--color-bg-surface);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--compact-panel-radius);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+  cursor: pointer;
+  text-align: left;
+  font-size: 16px;
+}
+.metrics .metric[aria-pressed='true'] {
+  border-color: var(--color-primary-border);
+  background: var(--color-primary-soft);
+}
+.metrics .metric:hover {
+  border-color: var(--color-primary-border);
 }
 .metrics strong {
   font-size: 24px;
@@ -85,17 +98,7 @@
   display: grid;
   gap: 12px;
 }
-.workbenchControls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-}
-.workbenchControls > .tabs {
-  padding: 0;
-  border: 0;
-}
-.workbenchControls > .filters { min-width: 0; }
+.listControls > .filters { min-width: 0; }
 .filters > label {
   flex: 0 1 auto;
   flex-direction: row;
@@ -156,6 +159,12 @@
   font-size: 12px;
   line-height: 18px;
 }
+.taskLink {
+  color: var(--color-primary-strong);
+  font-weight: 600;
+  text-decoration: none;
+}
+.taskLink:hover { text-decoration: underline; }
 .page td input,
 .page td select {
   width: 100%;
@@ -265,14 +274,14 @@
   min-height: 32px;
   margin: 0;
 }
-.metrics article, .table, .detail, .editor, .templateList {
+.metric, .table, .detail, .editor, .templateList {
   box-shadow: var(--shadow-card);
 }
 @supports (backdrop-filter: blur(20px)) {
-  .metrics article, .table, .detail, .editor, .templateList { backdrop-filter: blur(20px) saturate(115%); }
+  .metric, .table, .detail, .editor, .templateList { backdrop-filter: blur(20px) saturate(115%); }
 }
 @supports not (backdrop-filter: blur(20px)) {
-  .metrics article, .table, .detail, .editor, .templateList { background: var(--color-bg-surface-subtle); }
+  .metrics .metric, .table, .detail, .editor, .templateList { background: var(--color-bg-surface-subtle); }
 }
 @container (width < 480px) {
   .formGrid { grid-template-columns: minmax(0, 1fr); }
@@ -286,15 +295,15 @@
   .filters > label { width: 100%; }
   .filters > label > :last-child { flex: 1; min-width: 0; }
   .metrics {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
   }
-  .metrics article {
-    padding: 12px;
+  .metrics .metric {
+    padding: 8px;
     flex-direction: column;
     align-items: flex-start;
-    gap: 6px;
+    gap: 4px;
+    font-size: 12px;
   }
-  .metrics article span { font-size: 12px; }
   .metrics strong { font-size: 22px; line-height: 1.2; }
   .table table {
     min-width: 650px;

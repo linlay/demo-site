@@ -52,6 +52,12 @@ pnpm run dev
 
 分析页区分实时业务与历史样本，不把未迁移场景的新办理记录计入服务端统计。右上角统一提供六个账户：林悦、王晨、刘洋发起与办理各类业务；陈明、赵敏审核各类业务；周宁查看全局数据分析与业务明细。职责不再按业务场景拆分，个人事项按办理人分配。初始办理队列分别为 20、12、3 条，审核队列分别为 4、2 条；办理后按实际状态变化。申请人不能自审，历史处理记录保留原姓名。工作台与每日汇总仅展示本人任务，列表省去重复大标题和通用介绍。实施与验证见 [粗职责与个人队列记录](docs/coarse-account-progress.md)。
 
+## Desktop 办理入口
+
+全站通过 Go 服务的启动环境变量 `DEMO_SITE_DESKTOP_BRAND` 选择 Desktop 品牌。默认 `cutej`，可设为 `zenmind`。图标与链接协议会同时切换。本地可用 `DEMO_SITE_DESKTOP_BRAND=zenmind pnpm run dev` 启动。Docker Compose 部署可在 Compose 同目录的 `.env` 中设置该变量，再运行 `docker compose up -d --pull never --no-build` 重建服务容器。切换品牌复用同一份镜像和前端构建。
+
+工作台、审批中心及业务事项详情和发起表单的顶栏显示「用 [品牌图标] 办理」。入口将完整网页地址和默认提示词「请协助我办理当前网页上的业务。」编码进 `cutej://chat?url=…&prompt=…`，在 Desktop 中打开可编辑的新对话草稿。若网页地址显式带有 Desktop 会话 ID，例如 `/scenes/O01?chatId=abc123`，入口会打开 `cutej://chat?chatId=abc123`，由 Desktop 检查会话访问权限。
+
 ## AWCP 提供方式
 
 | 方式 | 网站行为 | 接口来源 |

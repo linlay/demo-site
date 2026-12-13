@@ -22,6 +22,9 @@ it('filters requests, opens a detail without an identity hint and approves only 
       .officeApprovalRequests.filter((r) => r.reviewerId === 'EMP-002' && r.status === 'submitted');
     expect(pending.length).toBeGreaterThan(0);
     const link = required(container.querySelector<HTMLAnchorElement>('tbody a'));
+    expect(link.textContent).toBe(pending[0].title);
+    expect(container.querySelectorAll('tbody tr:first-child a')).toHaveLength(1);
+    expect(container.querySelectorAll('thead th')).toHaveLength(9);
     await act(async () => link.click());
     expect(navigate).toHaveBeenCalledWith(expect.stringMatching(/^\/scenes\/O08\/objects\/[^?]+$/));
     const checkbox = required(container.querySelector<HTMLInputElement>(`input[aria-label="事项 ${pending[0].id}"]`));
@@ -55,6 +58,7 @@ it('filters requests, opens a detail without an identity hint and approves only 
     );
     await act(async () => Simulate.submit(required(container.querySelector('form'))));
     expect(container.textContent).toContain('暂无匹配事项');
+    expect(container.querySelector<HTMLTableCellElement>('tbody td')?.colSpan).toBe(9);
   } finally {
     await act(async () => root.unmount());
     sessionStorage.clear();

@@ -33,7 +33,8 @@ func TestHTTPSessionOriginResetAndSPAFallback(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer store.DB.Close()
-	h := handler.New(&service.Sessions{Store: store, Profile: "acceptance"}, config.Config{StaticDir: static, Origins: []string{"https://demo.example"}, SecureCookie: true}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	c := config.Config{StaticDir: static, Origins: []string{"https://demo.example"}, SecureCookie: true, DesktopBrand: "zenmind"}
+	h := handler.New(&service.Sessions{Store: store, Profile: "acceptance"}, c, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	call := func(method, path, body, origin, generation string, cookie *http.Cookie) *httptest.ResponseRecorder {
 		request := httptest.NewRequest(method, path, strings.NewReader(body))
 		request.Header.Set("Content-Type", "application/json")
@@ -63,6 +64,9 @@ func TestHTTPSessionOriginResetAndSPAFallback(t *testing.T) {
 	if err = json.Unmarshal(bootstrap.Body.Bytes(), &view); err != nil {
 		t.Fatal(err)
 	}
+	if view.DesktopBrand != "zenmind" {
+		t.Fatalf("bootstrap desktopBrand = %q, want zenmind", view.DesktopBrand)
+	}
 	if strings.Contains(bootstrap.Body.String(), cookie.Value) {
 		t.Fatal("token leaked in JSON")
 	}
@@ -81,6 +85,13 @@ func TestHTTPSessionOriginResetAndSPAFallback(t *testing.T) {
 	reset := call("POST", "/api/v1/session/reset", `{"requestId":"reset"}`, "https://demo.example", view.Generation, cookie)
 	if reset.Code != 200 {
 		t.Fatal(reset.Body.String())
+	}
+	var resetView model.Session
+	if err = json.Unmarshal(reset.Body.Bytes(), &resetView); err != nil {
+		t.Fatal(err)
+	}
+	if resetView.DesktopBrand != "zenmind" {
+		t.Fatalf("reset desktopBrand = %q, want zenmind", resetView.DesktopBrand)
 	}
 	stale := call("POST", "/api/v1/reports/query", `{}`, "https://demo.example", view.Generation, cookie)
 	if stale.Code != 409 {

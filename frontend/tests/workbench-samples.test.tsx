@@ -98,23 +98,48 @@ it('upgrades existing storage once without overwriting user records or colliding
   expect(JSON.parse(storage.getItem(DEMO_STORAGE_KEY) ?? '{}').workbenchSampleVersion).toBe(1);
 });
 
-it('paginates completed work, filters it, and resets the page on an actor change', async () => {
+it('filters work through the summary cards, paginates completed work, and resets on an actor change', async () => {
   const repository = new DemoRepository({ workbenchSamples: true });
   const container = document.createElement('div');
   const root = createRoot(container);
   const identity = createIdentityHarness('EMP-002');
   const route = resolveRoute('/');
+  let visitedPath = '';
   try {
     await act(async () =>
       root.render(
         <identity.Provider><AppProviders scopeKey={scopeKeyForRoute(route)} site={siteForRoute(route)}>
-          <O01TodoPage repository={repository} navigate={() => undefined} />
+          <O01TodoPage
+            repository={repository}
+            navigate={(path) => {
+              visitedPath = path;
+            }}
+          />
         </AppProviders></identity.Provider>
       )
     );
-    const done = required(container.querySelector<HTMLButtonElement>('#todo-tab-done'));
+    const cards = Array.from(container.querySelectorAll<HTMLButtonElement>('button[aria-controls="todo-panel"]'));
+    const pending = required(cards.find((card) => card.textContent?.startsWith('待办')));
+    const done = required(cards.find((card) => card.textContent?.startsWith('已办')));
+    const overdue = required(cards.find((card) => card.textContent?.startsWith('逾期未办')));
+    expect(cards).toHaveLength(3);
+    expect(container.querySelector('[role="tablist"]')).toBeNull();
+    expect(pending.getAttribute('aria-pressed')).toBe('true');
+    const overdueRows = new TodoService(repository).query(actor).items.filter((row) => row.priority === 'overdue');
+    await act(async () => overdue.click());
+    expect(pending.getAttribute('aria-pressed')).toBe('false');
+    expect(overdue.getAttribute('aria-pressed')).toBe('true');
+    expect(overdue.querySelector('strong')?.textContent).toBe(String(overdueRows.length));
+    expect(
+      Array.from(container.querySelectorAll<HTMLAnchorElement>('tbody a'), (link) => link.getAttribute('href'))
+    ).toEqual(overdueRows.map((row) => `/scenes/O01/objects/${row.todoId}`));
     await act(async () => done.click());
+    expect(done.getAttribute('aria-pressed')).toBe('true');
     expect(container.querySelectorAll('tbody tr')).toHaveLength(20);
+    expect(container.querySelectorAll('tbody a')).toHaveLength(20);
+    const completedTitle = required(container.querySelector<HTMLAnchorElement>('tbody a'));
+    await act(async () => completedTitle.click());
+    expect(visitedPath).toBe(completedTitle.getAttribute('href'));
     const firstIds = container.querySelector('tbody')?.textContent;
     const next = required(
       Array.from(container.querySelectorAll('button')).find((button) => button.textContent === '下一页')

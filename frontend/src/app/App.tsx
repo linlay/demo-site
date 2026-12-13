@@ -6,6 +6,7 @@ import '../styles/theme.css';
 import { siteForRoute } from '../common/awcp/site';
 import { createBrowserRepository } from '../common/store/repository';
 import { AppShell } from '../pc/components/AppShell';
+import { DesktopChatLink } from '../pc/components/DesktopChatLink';
 import { resolveRoute, scopeKeyForRoute } from '../pc/routes/route';
 import { useBrowserPath } from '../pc/routes/useBrowserPath';
 import { useDemoSession } from '../pc/hooks/useDemoSession';
@@ -74,14 +75,22 @@ function Application(): ReactElement {
   const [repository] = useState(() => demo ? createSessionRepository(demo.session, () => {
     if (!demo.api.canWriteSession(demo.session.id, demo.session.generation)) throw new Error('演示空间已变化，请先载入最新数据。');
   }) : createBrowserRepository({ workflowProfile: 'coarse-roles' }));
-  const { pathname, navigate } = useBrowserPath();
+  const { href, pathname, search, navigate } = useBrowserPath();
   const route = resolveRoute(pathname);
   const scopeKey = scopeKeyForRoute(route);
+  const showDesktopChat = route.kind === 'scene' && route.scenario.group !== 'protocol' &&
+    (route.scenario.id === 'O01' || route.scenario.id === 'O08' || Boolean(route.objectId || route.formType));
+  const chatId = new URLSearchParams(search).get('chatId') ?? undefined;
 
   return (
     <AppProviders key={`${scopeKey}:${actorId}`} site={siteForRoute(route)} scopeKey={scopeKey} exposeAwcp={awcp.settings?.activeEnabled === true}>
       <AccountActions />
-      <AppShell navigate={navigate} repository={repository} fillContent={route.kind === 'scene' && route.scenario.id === 'O08' && !route.objectId && !route.formType}>
+      <AppShell
+        navigate={navigate}
+        repository={repository}
+        fillContent={route.kind === 'scene' && route.scenario.id === 'O08' && !route.objectId && !route.formType}
+        businessAction={showDesktopChat ? <DesktopChatLink pageUrl={href} chatId={chatId} /> : undefined}
+      >
         <PageAccessBoundary navigate={navigate}><Suspense fallback={<p role="status">{t("正在加载场景…")}</p>}>
           {route.kind === 'analysis' && <AnalysisPage />}
           {route.kind === 'catalog' && <ScenarioCatalogPage navigate={navigate} />}
@@ -114,7 +123,7 @@ function Application(): ReactElement {
           {route.kind === 'scene' && route.scenario.id === 'O06' && (
             <O06DocumentPage repository={repository} objectId={route.objectId} />
           )}
-          {route.kind === 'scene' && route.scenario.id === 'O07' && <O07SheetPage repository={repository} />}
+          {route.kind === 'scene' && route.scenario.id === 'O07' && <O07SheetPage repository={repository} objectId={route.objectId} />}
           {route.kind === 'scene' && route.scenario.id === 'O08' && (
             route.formType ? <O08ApprovalNewPage repository={repository} /> : <O08ApprovalPage repository={repository} objectId={route.objectId} />
           )}

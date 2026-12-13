@@ -80,4 +80,11 @@ func TestHTTPBusinessNullContractValidationAndGenerationFence(t *testing.T) {
 	if invalid.Code != 400 {
 		t.Fatal("unexpected null field accepted")
 	}
+	overdue := `{"actorId":"EMP-002","overdueOnly":true}`
+	if result := call("todos_query", overdue, view.Generation, cookie); result.Code != 200 {
+		t.Fatal("overdue todo query failed", result.Body.String())
+	}
+	if result := call("done_query", overdue, view.Generation, cookie); result.Code != 400 {
+		t.Fatal("done query accepted an open-task filter")
+	}
 }

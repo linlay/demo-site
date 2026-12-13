@@ -87,12 +87,25 @@ func page[T any](items []T, q model.BusinessQuery, b *repository.BusinessTx) mod
 func matches(q model.BusinessQuery, status, text string) bool {
 	return (q.Status == "" || q.Status == status) && (q.Query == "" || strings.Contains(strings.ToLower(text), strings.ToLower(strings.TrimSpace(q.Query))))
 }
+func taskDeadlinePassed(dueAt string, now time.Time) bool {
+	due, _ := time.Parse(time.RFC3339, dueAt)
+	return due.Before(now)
+}
+
+type taskFilters struct {
+	status, kind, from, to string
+	overdueOnly            bool
+}
+
 func (s *Sessions) Tasks(ctx context.Context, a model.Access, q model.BusinessQuery, done bool) (model.BusinessPage[model.BusinessTask], error) {
 	status := "open"
 	if done {
 		status = "done"
 	}
-	return s.queryTasks(ctx, a, q, status, "", "", "")
+	return s.queryTasks(ctx, a, q, taskFilters{status: status})
+}
+func (s *Sessions) Todos(ctx context.Context, a model.Access, in model.TodosQuery) (model.BusinessPage[model.BusinessTask], error) {
+	return s.queryTasks(ctx, a, in.BusinessQuery, taskFilters{status: "open", overdueOnly: in.OverdueOnly})
 }
 func (s *Sessions) QueryTasks(ctx context.Context, a model.Access, in model.TaskQuery) (model.BusinessPage[model.BusinessTask], error) {
 	var out model.BusinessPage[model.BusinessTask]
@@ -116,9 +129,9 @@ func (s *Sessions) QueryTasks(ctx context.Context, a model.Access, in model.Task
 		return out, model.Invalid("to", "结束日期不能早于开始日期。")
 	}
 	q := model.BusinessQuery{ExpectedGeneration: in.ExpectedGeneration, ActorID: in.ActorID, Query: in.Query, Page: in.Page, PageSize: in.PageSize}
-	return s.queryTasks(ctx, a, q, in.Status, in.Kind, in.From, in.To)
+	return s.queryTasks(ctx, a, q, taskFilters{status: in.Status, kind: in.Kind, from: in.From, to: in.To})
 }
-func (s *Sessions) queryTasks(ctx context.Context, a model.Access, q model.BusinessQuery, status, kind, from, to string) (model.BusinessPage[model.BusinessTask], error) {
+func (s *Sessions) queryTasks(ctx context.Context, a model.Access, q model.BusinessQuery, filters taskFilters) (model.BusinessPage[model.BusinessTask], error) {
 	var out model.BusinessPage[model.BusinessTask]
 	if err := businessAccess(a, "business:read", q.ExpectedGeneration); err != nil {
 		return out, err
@@ -131,7 +144,7 @@ func (s *Sessions) queryTasks(ctx context.Context, a model.Access, q model.Busin
 		if err != nil {
 			return err
 		}
-		items, err := b.Tasks(actor, status, "", "")
+		items, err := b.Tasks(actor, filters.status, "", "")
 		if err != nil {
 			return err
 		}
@@ -141,15 +154,18 @@ func (s *Sessions) queryTasks(ctx context.Context, a model.Access, q model.Busin
 			if task.AssigneeID != actor.ID {
 				continue
 			}
-			if kind != "" && task.SourceType != kind {
+			if filters.kind != "" && task.SourceType != filters.kind {
 				continue
 			}
 			if !matches(q, task.SourceStatus, task.Title+" "+task.SourceID) {
 				continue
 			}
-			if from != "" || to != "" {
+			if filters.overdueOnly && !taskDeadlinePassed(task.DueAt, b.Now) {
+				continue
+			}
+			if filters.from != "" || filters.to != "" {
 				at := task.DueAt
-				if status == "done" && task.CompletedAt != nil {
+				if filters.status == "done" && task.CompletedAt != nil {
 					at = *task.CompletedAt
 				}
 				parsed, err := time.Parse(time.RFC3339, at)
@@ -157,7 +173,7 @@ func (s *Sessions) queryTasks(ctx context.Context, a model.Access, q model.Busin
 					return err
 				}
 				date := parsed.In(zone).Format("2006-01-02")
-				if from != "" && date < from || to != "" && date > to {
+				if filters.from != "" && date < filters.from || filters.to != "" && date > filters.to {
 					continue
 				}
 			}
@@ -192,8 +208,7 @@ func (s *Sessions) Workbench(ctx context.Context, a model.Access, q model.Busine
 				out.Done++
 			} else {
 				out.Pending++
-				due, _ := time.Parse(time.RFC3339, t.DueAt)
-				if due.Before(b.Now) {
+				if taskDeadlinePassed(t.DueAt, b.Now) {
 					out.Overdue++
 				}
 			}

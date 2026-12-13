@@ -267,7 +267,7 @@ export function ServerBusinessForm({
                   <input
                     required
                     type={field.type}
-                    min={field.type === 'number' ? '0.01' : undefined}
+                    min={field.id === 'quantity' ? '1' : field.type === 'number' ? '0.01' : undefined}
                     step={field.id === 'quantity' ? '1' : 'any'}
                     maxLength={300}
                     value={fields[field.id] ?? ''}

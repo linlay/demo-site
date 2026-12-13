@@ -282,7 +282,7 @@ export default function ApprovalCenterPage({
                     }
                   />
                 </th>
-                {['流程标题', '起草人', '起草时间', '摘要', '优先级', '当前环节', '起草部门', '流程编号', '操作'].map(
+                {['流程标题', '起草人', '起草时间', '摘要', '优先级', '当前环节', '起草部门', '流程编号'].map(
                   (s) => (
                     <th key={s}>{t(s)}</th>
                   )
@@ -291,7 +291,7 @@ export default function ApprovalCenterPage({
             </thead>
             <tbody>
               {pageRows.map((row) => {
-                const path = `/scenes/O08/objects/${row.id}`;
+                const path = `/scenes/O08/objects/${encodeURIComponent(row.id)}`;
                 return (
                   <tr key={row.id}>
                     <td>
@@ -335,17 +335,12 @@ export default function ApprovalCenterPage({
                     </td>
                     <td>{department(row.departmentId)}</td>
                     <td>{row.id}</td>
-                    <td>
-                      <AppLink href={path} navigate={navigate}>
-                        {t(row.status === 'submitted' && row.reviewerId === actorId ? '办理' : '详情')}
-                      </AppLink>
-                    </td>
                   </tr>
                 );
               })}
               {!rows.length && (
                 <tr>
-                  <td colSpan={10} className={styles.empty}>
+                  <td colSpan={9} className={styles.empty}>
                     {t('暂无匹配事项')}
                   </td>
                 </tr>

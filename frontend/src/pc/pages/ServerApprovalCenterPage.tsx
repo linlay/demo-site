@@ -1,5 +1,4 @@
 import { useCurrentActor } from '../../app/currentUserContext';
-import { ArrowRightOutlined, AuditOutlined, EyeOutlined } from '@ant-design/icons';
 import { Fragment, useCallback, useEffect, useId, useRef, useState, type ReactElement } from 'react';
 import type {
   Approval,
@@ -13,6 +12,7 @@ import { usePreferences } from '../../common/preferences/context';
 import { useRealtime } from '../../app/realtimeContext';
 import { useDemoSession } from '../hooks/useDemoSession';
 import { BusinessService } from '../service/businessService';
+import { AppLink } from '../components/AppShell';
 import { ServerBusinessActions } from '../components/ServerBusinessActions';
 import { ServerBusinessForm } from '../components/ServerBusinessForm';
 import { SelectField } from '../components/SelectField';
@@ -168,7 +168,6 @@ export default function ServerApprovalCenterPage({
   const isPicker = formType === 'default';
   const isForm = formType && !isPicker;
   const chosen = allTypes.find((entry) => entry.id === formType);
-  const rowActionLabel = t(view === 'pending' ? '审批' : view === 'handling' ? '继续办理' : '查看详情');
   return (
     <section className={`${styles.page} ${!objectId && !formType ? styles.listPage : ''}`} aria-label={t('审批中心')}>
       <ServerBusinessActions scene="O08" service={service} refresh={refresh} />
@@ -308,14 +307,19 @@ export default function ServerApprovalCenterPage({
                   <th>{t('申请人')}</th>
                   <th className={styles.centeredCell}>{t('状态')}</th>
                   <th>{t('申请时间')}</th>
-                  <th className={styles.centeredCell}>{t('操作')}</th>
                 </tr>
               </thead>
               <tbody>
                 {data?.items.map((row) => (
                   <tr key={`${row.kind}:${row.id}`}>
                     <td>
-                      <strong>{row.title}</strong>
+                      <AppLink
+                        href={`/scenes/${row.kind === 'approval' ? 'O08' : 'O09'}/objects/${encodeURIComponent(row.id)}`}
+                        navigate={navigate}
+                        className={styles.taskLink}
+                      >
+                        {row.title}
+                      </AppLink>
                       <small>{row.id}</small>
                     </td>
                     <td>
@@ -332,28 +336,11 @@ export default function ServerApprovalCenterPage({
                       </span>
                     </td>
                     <td>{time(row.createdAt)}</td>
-                    <td className={styles.centeredCell}>
-                      <button
-                        className={styles.rowAction}
-                        type="button"
-                        aria-label={rowActionLabel}
-                        title={rowActionLabel}
-                        onClick={() =>
-                          navigate(
-                            row.kind === 'approval'
-                              ? path(`/objects/${row.id}`)
-                              : `/scenes/O09/objects/${row.id}`
-                          )
-                        }
-                      >
-                        {view === 'pending' ? <AuditOutlined aria-hidden="true" /> : view === 'handling' ? <ArrowRightOutlined aria-hidden="true" /> : <EyeOutlined aria-hidden="true" />}
-                      </button>
-                    </td>
                   </tr>
                 ))}
                 {!data?.items.length && (
                   <tr>
-                    <td colSpan={6} className={styles.empty}>
+                    <td colSpan={5} className={styles.empty}>
                       {t(loading ? '正在查询…' : view === 'pending' ? '当前没有待审批的申请' : '暂无数据')}
                     </td>
                   </tr>

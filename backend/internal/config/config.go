@@ -16,12 +16,22 @@ type Config struct {
 	Origins      []string
 	SecureCookie bool
 	Profile      string
+	DesktopBrand string
 	MCP          MCP
 }
 
 // Load uses process environment over code defaults. .env is an operator input, not auto-loaded.
 func Load() (Config, error) {
-	c := Config{Address: value("AWCP_LISTEN", "127.0.0.1:2181"), DatabasePath: value("AWCP_DATABASE", "../data/awcp.sqlite"), StaticDir: value("AWCP_STATIC_DIR", "../frontend/dist"), Profile: value("AWCP_DATA_PROFILE", "acceptance")}
+	c := Config{
+		Address:      value("AWCP_LISTEN", "127.0.0.1:2181"),
+		DatabasePath: value("AWCP_DATABASE", "../data/awcp.sqlite"),
+		StaticDir:    value("AWCP_STATIC_DIR", "../frontend/dist"),
+		Profile:      value("AWCP_DATA_PROFILE", "acceptance"),
+		DesktopBrand: value("DEMO_SITE_DESKTOP_BRAND", "cutej"),
+	}
+	if c.DesktopBrand != "cutej" && c.DesktopBrand != "zenmind" {
+		return c, fmt.Errorf("DEMO_SITE_DESKTOP_BRAND must be cutej or zenmind")
+	}
 	var err error
 	c.SecureCookie, err = strconv.ParseBool(value("AWCP_SECURE_COOKIE", "false"))
 	if err != nil {

@@ -14,6 +14,7 @@ type Session struct {
 	RecordCount    int          `json:"recordCount"`
 	MCPAvailable   bool         `json:"mcpAvailable"`
 	MCPConnectURL  string       `json:"mcpConnectUrl,omitempty"`
+	DesktopBrand   string       `json:"desktopBrand,omitempty"`
 	Revision       int64        `json:"revision"`
 	EventCursor    string       `json:"eventCursor"`
 	OperationID    string       `json:"operationId,omitempty"`

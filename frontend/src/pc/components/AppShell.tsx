@@ -1,4 +1,4 @@
-import { usePreferences } from '../../common/preferences/context';
+import { usePreferences, type Locale } from '../../common/preferences/context';
 import {
   AlertOutlined,
   AppstoreOutlined,
@@ -7,7 +7,9 @@ import {
   FileTextOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
+  MoonOutlined,
   RightOutlined,
+  SunOutlined,
   TeamOutlined,
   TableOutlined,
   FolderOutlined,
@@ -21,11 +23,8 @@ import { findScenario } from '../../common/scenarios/catalog';
 import type { DemoRepository } from '../../common/store/repository';
 import { useBrowserPath } from '../routes/useBrowserPath';
 import styles from './AppShell.module.css';
-import { AppearanceControls } from './AppearanceControls';
+import { HeaderSettings } from './HeaderSettings';
 import { SessionMenu } from './SessionMenu';
-import { McpConnection } from './McpConnection';
-import { AwcpControls } from './AwcpControls';
-import { RealtimeControls } from './RealtimeControls';
 
 export interface AppLinkProps {
   href: string;
@@ -33,10 +32,11 @@ export interface AppLinkProps {
   children: ReactNode;
   className?: string;
   title?: string;
+  ariaLabel?: string;
   ariaCurrent?: 'page';
 }
 
-export function AppLink({ href, navigate, children, className, title, ariaCurrent }: AppLinkProps): ReactElement {
+export function AppLink({ href, navigate, children, className, title, ariaLabel, ariaCurrent }: AppLinkProps): ReactElement {
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -44,7 +44,7 @@ export function AppLink({ href, navigate, children, className, title, ariaCurren
   };
 
   return (
-    <a href={href} onClick={handleClick} className={className} title={title} aria-current={ariaCurrent}>
+    <a href={href} onClick={handleClick} className={className} title={title} aria-label={ariaLabel} aria-current={ariaCurrent}>
       {children}
     </a>
   );
@@ -54,6 +54,7 @@ interface AppShellProps extends PropsWithChildren {
   navigate(path: string): void;
   repository: DemoRepository;
   fillContent?: boolean;
+  businessAction?: ReactNode;
 }
 
 interface NavMenuItem {
@@ -65,8 +66,10 @@ interface NavMenuItem {
   group?: string;
 }
 
-export function AppShell({ children, navigate, repository, fillContent = false }: AppShellProps): ReactElement {
-  const { t } = usePreferences();
+export function AppShell({ children, navigate, repository, fillContent = false, businessAction }: AppShellProps): ReactElement {
+  const { locale, setLocale, mode, setMode, t } = usePreferences();
+  const nextMode = mode === 'dark' ? 'light' : 'dark';
+  const themeLabel = t(nextMode === 'light' ? '切换白天模式' : '切换夜间模式');
   const [collapsed, setCollapsed] = useState(false);
   const { pathname } = useBrowserPath();
 
@@ -224,19 +227,35 @@ export function AppShell({ children, navigate, repository, fillContent = false }
                 );
               })}
             </nav>
+            {businessAction}
           </div>
 
           <div className={styles.headerRight}>
-            <AppLink href="/navigation" navigate={navigate} className={styles.siteNavigation}>
-              <AppstoreOutlined /> {t('站内导航')}
+            <AppLink href="/navigation" navigate={navigate} className={styles.siteNavigation} title={t('站内导航')} ariaLabel={t('站内导航')}>
+              <AppstoreOutlined aria-hidden="true" />
             </AppLink>
 
-            <AwcpControls />
-            <McpConnection />
-            <RealtimeControls />
-            <AppearanceControls />
+            <HeaderSettings />
+            <select
+              className={styles.headerLanguage}
+              aria-label={t('界面语言')}
+              value={locale}
+              onChange={(event) => setLocale(event.target.value as Locale)}
+            >
+              <option value="zh-CN">中文</option>
+              <option value="en-US">English</option>
+            </select>
+            <button
+              type="button"
+              className={styles.themeToggle}
+              aria-label={themeLabel}
+              title={themeLabel}
+              onClick={() => setMode(nextMode)}
+            >
+              {nextMode === 'light' ? <SunOutlined aria-hidden="true" /> : <MoonOutlined aria-hidden="true" />}
+            </button>
+            <SessionMenu repository={repository} />
           </div>
-          <div className={styles.accountControl}><SessionMenu repository={repository} /></div>
         </header>
 
         <main className={styles.mainContent}>{children}</main>

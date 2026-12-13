@@ -12,6 +12,7 @@ services:
       AWCP_ALLOWED_ORIGINS: https://demo-site.zenmind.cc
       AWCP_SECURE_COOKIE: "true"
       AWCP_DATA_PROFILE: ${AWCP_DATA_PROFILE:-acceptance}
+      DEMO_SITE_DESKTOP_BRAND: ${DEMO_SITE_DESKTOP_BRAND:-cutej}
       AWCP_MCP_ENABLED: ${AWCP_MCP_ENABLED:-false}
       AWCP_MCP_PUBLIC_URL: https://demo-site.zenmind.cc/mcp
       AWCP_MCP_USERNAME: ${AWCP_MCP_USERNAME:-demo}

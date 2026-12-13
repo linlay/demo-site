@@ -1,6 +1,6 @@
 .notice { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--color-border-subtle); border-radius: var(--compact-panel-radius); background: var(--color-bg-surface); }
 .notice h2, .notice p { margin: 0; }
 .notice p { color: var(--color-text-secondary); }
-.choices { display: flex; flex-wrap: wrap; gap: 8px; }
-.notice button { justify-self: start; max-width: 100%; text-align: left; white-space: normal; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.actions button { max-width: 100%; text-align: left; white-space: normal; }
 @media (max-width: 760px) { .notice { padding: 12px; } }

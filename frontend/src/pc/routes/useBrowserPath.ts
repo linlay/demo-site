@@ -1,17 +1,28 @@
 import { useCallback, useEffect, useState } from 'react';
 
 export interface BrowserPath {
+  readonly href: string;
   readonly pathname: string;
+  readonly search: string;
   navigate(path: string): void;
 }
 
+function readLocation() {
+  const { href, pathname, search } = window.location;
+  return { href, pathname, search };
+}
+
 export function useBrowserPath(): BrowserPath {
-  const [pathname, setPathname] = useState(() => window.location.pathname);
+  const [location, setLocation] = useState(readLocation);
 
   useEffect(() => {
-    const syncPath = () => setPathname(window.location.pathname);
+    const syncPath = () => setLocation(readLocation());
     window.addEventListener('popstate', syncPath);
-    return () => window.removeEventListener('popstate', syncPath);
+    window.addEventListener('hashchange', syncPath);
+    return () => {
+      window.removeEventListener('popstate', syncPath);
+      window.removeEventListener('hashchange', syncPath);
+    };
   }, []);
 
   const navigate = useCallback((path: string) => {
@@ -20,8 +31,8 @@ export function useBrowserPath(): BrowserPath {
     const target = url.pathname + url.search + url.hash;
     if (window.location.pathname + window.location.search + window.location.hash === target) return;
     window.history.pushState(null, '', target);
-    setPathname(window.location.pathname);
+    setLocation(readLocation());
   }, []);
 
-  return { pathname, navigate };
+  return { ...location, navigate };
 }

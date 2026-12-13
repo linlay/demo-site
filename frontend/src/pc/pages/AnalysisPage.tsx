@@ -23,7 +23,10 @@ export default function AnalysisPage(): ReactElement {
   const demo = useDemoSession();
   const identity = useCurrentUser();
   const { navigate } = useBrowserPath();
-  if (identity?.employees.some((employee) => employee.roles.includes('workflow-analyst')) && !identity.user?.roles.includes('workflow-analyst')) return <PageAccessNotice message={t('周宁负责数据分析，可查看全局统计与业务明细。')} users={identity.employees.filter((employee) => employee.roles.includes('workflow-analyst')).map((employee) => ({ ...employee, responsibilities: ['数据分析', '查看全局统计与业务明细'] }))} navigate={navigate} />;
+  const analysts = identity?.employees.filter((employee) => employee.roles.includes('workflow-analyst'));
+  if (analysts?.length && !identity?.user?.roles.includes('workflow-analyst')) {
+    return <PageAccessNotice title={t('需要数据分析权限')} users={analysts} navigate={navigate} />;
+  }
   return demo ? <AnalysisView api={demo.api} session={demo.session} /> : <p role="alert">{t("请连接演示服务后查看数据分析。")}</p>;
 }
 

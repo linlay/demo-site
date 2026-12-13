@@ -1,12 +1,12 @@
 # singapore02 部署
 
-站点为 https://demo-site.zenmind.cc 。当前发布为 `a26ed36-ui-4fabb7e7-20261125.2`，包含浅色控件白底修正，沿用 `aa1702f` 的后端二进制。发布包基于 `a26ed36` 的本地工作区构建，完整源码指纹见发布清单。GitHub 仓库为 [linlay/demo-site](https://github.com/linlay/demo-site)。
+站点为 https://demo-site.zenmind.cc 。当前发布为 `c8bf03a-desktop-chat-20261126.3`。「用 [品牌图标] 办理」入口将当前网页地址和提示词传给 Desktop 草稿。本版复用上一版后端，源码指纹见发布清单。GitHub 仓库为 [linlay/demo-site](https://github.com/linlay/demo-site)。
 
 公网 MCP：`https://demo-site.zenmind.cc/mcp`，支持 OAuth + PKCE 和手动 Bearer Token；默认完整授权提供 11 个基础工具，显式受限授权按 Scope 显示工具；重置工具关闭。登录入口为 `https://demo-site.zenmind.cc/api/v1/mcp/connect`，公开演示用户名和密码为 **demo / demo**。
 
 - 服务器根目录：`/docker/demo-site`，仅保存发布产物、配置和持久数据，没有 Git 源码检出
-- 构建产物为 `releases/a26ed36-ui-4fabb7e7-20261125.2`，含 `release.json`、`SHA256SUMS`、`deployment-receipt.json` 和 `管理系统设计规范.md`。Docker 镜像为 `demo-site:a26ed36-ui-4fabb7e7-20261125.2`。
-- Compose：`/docker/demo-site/compose.yaml`；`.env` 指定 `AWCP_RELEASE`
+- 构建产物为 `releases/c8bf03a-desktop-chat-20261126.3`，含 `release.json`、`SHA256SUMS` 和 `deployment-receipt.json`。Docker 镜像为 `demo-site:c8bf03a-desktop-chat-20261126.3`。
+- Compose：`/docker/demo-site/compose.yaml`；`.env` 指定 `AWCP_RELEASE` 和 `DEMO_SITE_DESKTOP_BRAND=cutej`
 - 容器：`demo-site-app-1`，自动重启；仅映射 `127.0.0.1:11983:2181`
 - SQLite：`/docker/demo-site/data/awcp.sqlite`，目录归 UID/GID 65532 所有，独立于镜像持久化
 - Nginx：`/etc/nginx/sites-available/demo-site.zenmind.cc.conf`，由 sites-enabled 同名链接启用
@@ -32,6 +32,36 @@ curl -fsS https://demo-site.zenmind.cc/healthz
 ```
 
 当前演示版本未接入 Go 的业务仍使用浏览器 repository，部署并不表示全部业务已经迁移到 SQLite。
+
+## 2026-11-26 Desktop 网页办理草稿发布
+
+**实施。** 顶栏显示「用 [品牌图标] 办理」，默认以 `url` 和 `prompt` 打开当前网页的办理草稿。显式 `chatId` 仍打开已有对话。本版复用 `c8bf03a-desktop-chat-20261126.2` 的后端及现网配置。SQLite 及配置备份位于 `/docker/backups/demo-site/20261126T101350Z-before-chat-context.91Yhw3`。
+
+**验证。** 前端 245 项测试、类型检查、相关 lint 和生产构建通过。CuteJ 与 ZenMind 的生产前端链接均通过 Desktop 当前解析器，包含网页查询参数和片段的草稿链接及已有会话链接。候选容器与线上容器通过健康、品牌、7 条页面路由和静态资源校验，公网 MCP OAuth 发现接口可用。SQLite 备份通过 `PRAGMA quick_check`。本机安装包 CuteJ 0.5.70 仍使用旧版协议，系统唤起待用支持新版 `chat` 的安装包验证。
+
+## 2026-11-26 Desktop 办理标签发布
+
+**实施。** 办理入口常显品牌图标和「办理」文字。重新构建前端并复用 `c8bf03a-desktop-chat-20261126.1` 的后端与现网配置。SQLite 及配置备份位于 `/docker/backups/demo-site/20261126T094534Z-before-chat-label.f9mc8p`。
+
+**验证。** 前端类型检查、相关 lint 和 4 项界面测试通过。候选容器与线上容器均通过健康、品牌配置、7 条页面路由和静态资源校验。SQLite 备份通过 `PRAGMA quick_check`，公网 MCP OAuth 发现接口可用。
+
+## 2026-11-26 Desktop 办理入口发布
+
+**实施。** 重新构建前端和 Linux/amd64 后端。线上 `.env` 设置 `DEMO_SITE_DESKTOP_BRAND=cutej`，SQLite 与 Compose 配置备份位于 `/docker/backups/demo-site/20261126T091543Z-before-desktop-chat.dwYpjW`。上一版为 `c8bf03a-workbench-20261126.1`，保留在服务器供回滚。
+
+**验证。** SQLite 在线备份通过 `PRAGMA quick_check`。候选容器在独立数据库中返回 `desktopBrand=cutej`，7 条页面路由和静态资源通过校验。切换后核对了正式镜像、运行配置、公网健康、7 条公网路由、主包和 SVG 的 SHA-256，以及 MCP OAuth 发现接口。实际唤起需要支持新版 `chat` 协议的 Desktop。
+
+## 2026-11-26 工作台与顶栏设置发布
+
+**实施。** 重新构建前端和 Linux/amd64 后端，发布工作台卡片筛选、工作台及审批中心标题链接、紧凑详情头、分析权限提示及顶栏设置。SQLite 在线备份和 Compose 配置保存在 `/docker/backups/demo-site/20261126T074740Z-before-workbench.dPy7pZ`。本次无需应用新迁移，可通过 `AWCP_RELEASE` 回滚至 `c8bf03a-ui-20261125.3`。
+
+**验证。** SQLite 备份通过 `PRAGMA quick_check`，含 11 条迁移记录。候选镜像以正式安全参数在独立数据库副本中通过逾期筛选及分页验收。切换后核对正式容器镜像和健康接口，验证 8 条 HTTPS 页面路由及 64 项 JavaScript 和 SVG 资源。另从本机经公网复核健康接口、8 条页面路由、主包和两项主题资源哈希。
+
+## 2026-11-25 业务场景布局发布
+
+**实施。** 从 `c8bf03a` 构建并发布布局调整，包含工作台筛选、业务场景列表、表单、详情和窄屏表格。SQLite 与 Compose 配置备份位于 `/docker/backups/demo-site/20261125T144832Z-before-scene-layout.z5Nr3T`，上一版镜像可用于回滚。
+
+**验证。** SQLite 备份通过 `PRAGMA quick_check`，记录 11 条迁移。候选镜像以正式安全参数通过预检。正式容器镜像 ID、健康接口、9 条页面路由，以及入口和主题资源的 SHA-256 均核对通过。
 
 ## 2026-11-25 浅色控件背景修正
 

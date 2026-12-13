@@ -62,10 +62,10 @@ function key(): string {
   return `o07-ui-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-export default function O07SheetPage({ repository }: { repository: DemoRepository }): ReactElement {
+export default function O07SheetPage({ repository, objectId }: { repository: DemoRepository; objectId?: string }): ReactElement {
   const [service] = useState(() => new SheetService(repository));
   const actorId = useCurrentActor('EMP-004');
-  const [keyword, setKeyword] = useState('');
+  const [keyword, setKeyword] = useState(objectId ?? '');
   const [departmentId, setDepartmentId] = useState<string | null>(null);
   const [status, setStatus] = useState<'draft' | 'confirmed' | null>(null);
   const [minAmount, setMinAmount] = useState('');

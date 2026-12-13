@@ -1,3 +1,4 @@
+import { creation } from '../service/sceneCreation';
 import type { DemoState } from '../../common/fixtures/types';
 
 export interface BusinessSceneConfig {
@@ -16,8 +17,8 @@ export const BUSINESS_SCENES: Record<string, BusinessSceneConfig> = {
   O03: { collection: 'notices', labelField: 'title', forms: [{ type: 'notice', label: '起草通知' }] },
   O04: { collection: 'mailMessages', relatedCollections: ['mailReplies', 'officeDiscussions'], labelField: 'subject', forms: [{ type: 'discussion', label: '创建讨论' }] },
   O05: { collection: 'meetings', labelField: 'title', forms: [{ type: 'meeting', label: '预约会议' }] },
-  O06: { collection: 'officeDocuments' },
-  O07: { collection: 'sheetRows', labelField: 'label' },
+  O06: { forms: [creation.O06], collection: 'officeDocuments' },
+  O07: { forms: [creation.O07], collection: 'sheetRows', labelField: 'label' },
   O08: { collection: 'officeApprovalRequests', labelField: 'title', forms: [{ type: 'approval', label: '提交审批申请' }] },
   O09: { collection: 'forms', forms: [{ type: 'travel', label: '提交出差申请' }, { type: 'expense', label: '提交费用报销' }] },
   O10: { collection: 'leaveRequests', relatedCollections: ['attendanceCorrections'], forms: [{ type: 'leave', label: '提交休假申请' }, { type: 'attendance', label: '提交补卡申请' }] },
@@ -27,11 +28,11 @@ export const BUSINESS_SCENES: Record<string, BusinessSceneConfig> = {
   O14: { collection: 'officeProjects', relatedCollections: ['projectTasks'], labelField: 'title', forms: [{ type: 'project', label: '创建项目' }] },
   O15: { collection: 'accessRequests', relatedCollections: ['itTickets'], forms: [{ type: 'access', label: '提交权限申请' }] },
   O16: { collection: 'officeReportJobs', relatedCollections: ['officeArchives'], forms: [{ type: 'report', label: '生成报表' }] },
-  S01: { collection: 'clientCases', idField: 'clientId' },
+  S01: { forms: [creation.S01], collection: 'clientCases', idField: 'clientId' },
   S02: { collection: 'researchReports', labelField: 'topicId', forms: [{ type: 'research', label: '创建研报课题' }] },
   S03: { collection: 'ibProjects', labelField: 'title', forms: [{ type: 'project', label: '创建投行项目' }] },
-  S04: { collection: 'riskAlerts', labelField: 'title' },
-  S05: { collection: 'institutionNeeds', labelField: 'title' }
+  S04: { forms: [creation.S04], collection: 'riskAlerts', labelField: 'title' },
+  S05: { forms: [creation.S05], collection: 'institutionNeeds', labelField: 'title' }
 };
 
 const STATUS_LABELS: Record<string, string> = {

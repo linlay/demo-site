@@ -101,11 +101,7 @@ func (s *Server) session(w http.ResponseWriter, r *http.Request) {
 		secret = token(r)
 	}
 	s.renewCookie(w, secret)
-	view.MCPAvailable = s.Config.MCP.Enabled
-	if s.Config.MCP.Enabled {
-		view.MCPConnectURL = s.Config.MCP.ConnectURL()
-	}
-	respond(w, 200, view)
+	s.respondSession(w, view)
 }
 func (s *Server) reset(w http.ResponseWriter, r *http.Request) {
 	var input struct {
@@ -121,6 +117,10 @@ func (s *Server) reset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.renewCookie(w, token(r))
+	s.respondSession(w, view)
+}
+func (s *Server) respondSession(w http.ResponseWriter, view model.Session) {
+	view.DesktopBrand = s.Config.DesktopBrand
 	view.MCPAvailable = s.Config.MCP.Enabled
 	if s.Config.MCP.Enabled {
 		view.MCPConnectURL = s.Config.MCP.ConnectURL()

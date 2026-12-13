@@ -28,6 +28,42 @@ func businessSetup(t *testing.T) (*service.Sessions, model.Access, string) {
 func mutation(g, actor, key string, version int) model.BusinessMutation {
 	return model.BusinessMutation{ExpectedGeneration: g, ActorID: actor, ExpectedVersion: version, IdempotencyKey: key}
 }
+func TestTodoOverdueFilterMatchesWorkbenchBeforePagination(t *testing.T) {
+	s, store := setup(t)
+	ctx := context.Background()
+	now := time.Date(2026, time.November, 26, 12, 0, 0, 0, time.UTC)
+	s.Now = func() time.Time { return now }
+	view, token, err := s.Bootstrap(ctx, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	access := service.BrowserAccess(token)
+	in := model.TodosQuery{BusinessQuery: model.BusinessQuery{ExpectedGeneration: view.Generation, ActorID: "EMP-002"}}
+	all, err := s.Todos(ctx, access, in)
+	if err != nil || all.Total != 4 {
+		t.Fatalf("unfiltered queue: %+v %v", all, err)
+	}
+	deadlines := []time.Time{now.Add(time.Hour), now, now.Add(-time.Hour), now.Add(-2 * time.Hour)}
+	for i, task := range all.Items {
+		if _, err := store.DB.Exec(`UPDATE business_tasks SET due_at=? WHERE session_id=? AND id=?`, deadlines[i].Format(time.RFC3339), view.ID, task.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	summary, err := s.Workbench(ctx, access, in.BusinessQuery)
+	if err != nil || summary.Pending != 4 || summary.Overdue != 2 {
+		t.Fatalf("workbench summary: %+v %v", summary, err)
+	}
+	in.OverdueOnly = true
+	in.PageSize = 1
+	for i, task := range all.Items[2:] {
+		in.Page = i + 1
+		result, err := s.Todos(ctx, access, in)
+		if err != nil || result.Total != summary.Overdue || len(result.Items) != 1 || result.Items[0].ID != task.ID {
+			t.Fatalf("overdue page %d: %+v %v", in.Page, result, err)
+		}
+	}
+}
+
 func TestApprovalBusinessLifecycleAndLiveAnalysis(t *testing.T) {
 	s, a, g := businessSetup(t)
 	ctx := context.Background()

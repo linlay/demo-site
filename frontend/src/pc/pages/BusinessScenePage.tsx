@@ -1,3 +1,5 @@
+import SceneNewPage from './SceneNewPage';
+import { hasCreation } from '../service/sceneCreation';
 import { usePreferences } from '../../common/preferences/context';
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 
@@ -76,6 +78,9 @@ export default function BusinessScenePage({ scenario, repository, navigate, obje
   const history = objectId ? state.auditEntries.filter((item) => item.entityId === objectId) : [];
   const base = `/scenes/${scenario.id}`;
   function label(item: Record<string, unknown>): string {
+    if (scenario.id === 'O06') {
+      return state.documentVersions.find(v => v.documentId === item.id && v.version === item.currentVersion)?.title ?? recordId(item, config);
+    }
     if (scenario.id === 'S01') {
       return state.clients.find((client) => client.id === item.clientId)?.name ?? recordId(item, config);
     }
@@ -95,6 +100,10 @@ export default function BusinessScenePage({ scenario, repository, navigate, obje
   }
 
   if (!config) return <>{children}</>;
+  if (formType && scenario.id === 'S05' && !state.institutionProfiles.some(p => p.salesId === actorId)) {
+    const users = state.employees.filter(e => e.active && state.institutionProfiles.some(p => p.salesId === e.id));
+    return <PageAccessNotice title="新建机构需求" message="请切换到负责该机构的销售账户。" users={users} navigate={navigate} />;
+  }
   if (formType && state.workflowProfile === 'coarse-roles' && !state.employees.find((employee) => employee.id === actorId)?.roles.includes('workflow-initiator')) {
     const users = (identity?.employees ?? state.employees).filter((employee) => employee.roles.includes('workflow-initiator')).map((employee) => ({ ...employee, responsibilities: ['发起与办理各类业务'] }));
     return <PageAccessNotice message={t('请切换到发起与办理账户。')} users={users} navigate={navigate} />;
@@ -107,7 +116,7 @@ export default function BusinessScenePage({ scenario, repository, navigate, obje
   if (scenario.id === 'O08' && !objectId && !formType) return <ApprovalCenterPage repository={repository} navigate={navigate} />;
 
   if (!objectId && !formType) {
-    const canCreate = !!config.forms?.length && (state.workflowProfile !== 'coarse-roles' || state.employees.find((employee) => employee.id === actorId)?.roles.includes('workflow-initiator'));
+    const canCreate = !!config.forms?.length && (hasCreation(scenario.id) || ['S02', 'S03'].includes(scenario.id) || state.workflowProfile !== 'coarse-roles' || state.employees.find((employee) => employee.id === actorId)?.roles.includes('workflow-initiator'));
     return (
       <section className={`${styles.page} ${styles.listPanel}`} aria-label={`${scenario.title}事项列表`}>
         <header className={styles.listHeader}>
@@ -178,19 +187,23 @@ export default function BusinessScenePage({ scenario, repository, navigate, obje
 
   return (
     <div className={`${styles.page} ${formType ? styles.newPage : styles.detailPage}`}>
-      <nav aria-label={t('事项导航')} className={styles.detailNav}>
-        <AppLink href={base} navigate={navigate}>← {t(scenario.title)} · {t('事项列表')}</AppLink>
-        {objectId && RESET_SCOPE[scenario.id] && <button type="button" onClick={resetSelected}>{t('复位所选样例')}</button>}
-      </nav>
-      {resetMessage && <p role="status">{resetMessage}</p>}
-      {scenario.id !== 'S04' && <header className={styles.detailHeader}>
-        <h1>{title}</h1>
-        {current && <p className={styles.detailMeta}>
-          {objectId}
+      <header className={styles.detailHeader}>
+        <nav aria-label={t('事项导航')} className={styles.detailNav}>
+          <AppLink href={base} navigate={navigate}>
+            <span aria-hidden="true">← </span>{t(scenario.title)} · {t('事项列表')}
+          </AppLink>
+        </nav>
+        {(formType || scenario.id !== 'S04') && <h1>{title}</h1>}
+        {current && scenario.id !== 'S04' && <p className={styles.detailMeta}>
+          <span>{objectId}</span>
           {typeof current.status === 'string' && <span className={styles.status}>{statusLabel(current.status)}</span>}
-          {typeof current.businessVersion === 'number' && <span>版本 {current.businessVersion}</span>}
+          {typeof current.businessVersion === 'number' && <span>{t('版本')} {current.businessVersion}</span>}
         </p>}
-      </header>}
+        {objectId && RESET_SCOPE[scenario.id] && !history.some(entry => entry.action === 'create') && (
+          <button className={styles.resetButton} type="button" onClick={resetSelected}>{t('复位所选样例')}</button>
+        )}
+      </header>
+      {resetMessage && <p role="status">{resetMessage}</p>}
       {fields.length > 0 && <section className={styles.businessContent} aria-label="业务信息">
         <dl className={styles.detailFields}>
           {fields.map(({ id, label: fieldLabel, value }) => <div key={id} className={LONG_FIELDS.has(id) ? styles.longField : undefined}>
@@ -199,7 +212,9 @@ export default function BusinessScenePage({ scenario, repository, navigate, obje
           </div>)}
         </dl>
       </section>}
-      {children}
+      {formType && hasCreation(scenario.id)
+        ? <SceneNewPage key={actorId} scene={scenario.id} repository={repository} />
+        : children}
       {scenario.id !== 'S04' && history.length > 0 && <details className={styles.businessContent}>
         <summary>处理记录（{history.length}）</summary>
         <ol>{history.map((entry) => <li key={entry.id}>{entry.at} · {entry.action} · {entry.fromStatus ? statusLabel(entry.fromStatus) : '发起'} → {statusLabel(entry.toStatus)}</li>)}</ol>

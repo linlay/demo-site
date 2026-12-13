@@ -1,0 +1,23 @@
+.link {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 4px;
+  min-height: var(--compact-button-height);
+  padding-inline: 6px;
+  border-radius: var(--compact-control-radius);
+  color: var(--color-text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.link:hover {
+  background: var(--color-glass-hover);
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--color-blue-primary);
+  outline-offset: 2px;
+}

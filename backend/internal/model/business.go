@@ -10,6 +10,10 @@ type BusinessQuery struct {
 	Page               int    `json:"page,omitempty"`
 	PageSize           int    `json:"pageSize,omitempty"`
 }
+type TodosQuery struct {
+	BusinessQuery
+	OverdueOnly bool `json:"overdueOnly,omitempty"`
+}
 type BusinessRead struct {
 	ExpectedGeneration string `json:"expectedGeneration"`
 	ActorID            string `json:"actorId"`

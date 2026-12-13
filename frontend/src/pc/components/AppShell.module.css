@@ -199,15 +199,21 @@
   display: flex;
   align-items: center;
   gap: 16px;
+  flex: 1 1 0;
+  min-width: min(100%, 120px);
 }
 
 .breadcrumb {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
+  min-width: 0;
   font-size: 13px;
   color: var(--color-text-muted);
 }
+
+.breadcrumb > span { min-width: 0; overflow-wrap: anywhere; }
 
 .breadcrumbItem {
   color: var(--color-text-secondary);
@@ -225,9 +231,14 @@
 
 .headerRight {
   display: flex;
+  position: relative;
+  flex-shrink: 0;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 6px;
+  max-width: 100%;
+  margin-inline-start: auto;
 }
 
 .statusIndicator {
@@ -313,16 +324,80 @@
   flex-direction: column;
 }
 
-.preferences { display: flex; align-items: center; gap: 6px; }
-.preferences button { min-width: var(--compact-button-height); }
-.preferences select { cursor: pointer; }
+.settingsTrigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.settingsTrigger[aria-expanded='true'] {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+}
+
+.settingsUpdateDot {
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-end: 3px;
+  border-radius: 50%;
+  width: 6px;
+  height: 6px;
+  background: var(--color-amber-primary);
+}
+
+.settingsPanel {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-end: 0;
+  z-index: 1;
+  width: min(304px, calc(100vw - 24px));
+  max-height: calc(100dvh - 72px);
+  padding: 12px;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--compact-panel-radius);
+  overflow-y: auto;
+  background: var(--color-bg-surface-elevated);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.settingsPanel:not([hidden]) { display: grid; gap: 8px; }
+.settingsPanel > button { justify-self: start; }
+
+@supports (backdrop-filter: blur(20px)) {
+  .settingsPanel {
+    background: var(--color-bg-glass);
+    backdrop-filter: blur(20px) saturate(115%);
+  }
+}
+
+.headerLanguage {
+  cursor: pointer;
+}
+
+.themeToggle {
+  display: inline-grid;
+  place-items: center;
+  width: var(--compact-button-height);
+  padding: 0;
+}
 
 .navLabel { display: grid; gap: 3px; min-width: 0; white-space: normal; line-height: 1.35; }
 .navLabel > span { font-size: 14px; }
 .navLabel small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: 400; color: var(--color-text-secondary); }
 .navItem:focus-visible, .siteNavigation:focus-visible { outline: 2px solid var(--color-blue-primary); outline-offset: 2px; }
-.siteNavigation { display: inline-flex; align-items: center; gap: 6px; min-height: var(--compact-button-height); color: var(--color-text-secondary); font-size: 13px; text-decoration: none; white-space: nowrap; padding-inline: 6px; }
-.siteNavigation:hover { color: var(--color-blue-hover); }
+.siteNavigation {
+  display: inline-grid;
+  place-items: center;
+  width: var(--compact-button-height);
+  height: var(--compact-button-height);
+  border-radius: var(--compact-control-radius);
+  color: var(--color-text-secondary);
+  font-size: 16px;
+}
+.siteNavigation:hover { color: var(--color-blue-hover); background: var(--color-glass-hover); }
 .sidebarHeader { flex-shrink: 0; }
 
 .accountOption { display: grid; gap: 3px; padding: 3px 0; white-space: normal; }
@@ -330,13 +405,8 @@
 .accountOption strong { font-weight: 500; }
 .accountOption small { color: var(--color-text-muted); font-size: 12px; }
 
-.accountControl { margin-left: auto; flex-shrink: 0; }
 @media (max-width: 1150px) {
   .statusIndicator { display: none; }
-  .headerLeft { flex: 1; min-width: 0; }
-  .breadcrumb { flex-wrap: wrap; }
-  .accountControl { order: 1; }
-  .headerRight { order: 2; flex-basis: 100%; justify-content: flex-end; }
 }
 
 .navItem { min-height: max(42px, var(--compact-button-height)); }
@@ -351,5 +421,10 @@
   .sidebarFooter, .navContainer { padding-inline: 4px; }
   .brandInfo, .navItem .navLabel, .navGroupTitle, .sidebarFooter { display: none; }
   .header { padding: 6px 12px; }
-  .headerRight { justify-content: flex-start; }
+  .settingsPanel { width: min(304px, calc(100vw - 78px)); }
+}
+
+@media (max-width: 520px) {
+  .settingsLabel { display: none; }
+  .settingsTrigger { width: var(--compact-button-height); padding: 0; }
 }

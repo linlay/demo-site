@@ -15,7 +15,7 @@
 
 .listPanel,
 .businessContent,
-.newPage > section {
+.newPage > :is(section, form) {
   min-width: 0;
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--compact-panel-radius);
@@ -24,7 +24,7 @@
 
 .listPanel { gap: 0; }
 .listHeader,
-.detailNav,
+.detailHeader,
 .detailMeta,
 .formLinks,
 .formActions {
@@ -34,27 +34,26 @@
   gap: 8px;
 }
 
-.listHeader,
-.detailNav { justify-content: space-between; }
+.listHeader { justify-content: space-between; }
 .listHeader,
 .empty { padding: 12px 16px; }
 .listHeader h2 { font-size: 14px; }
 
 .page .primaryLink,
-.newPage > section > button,
+.newPage > :is(section, form) > button,
 .formActions > button:last-child {
   border-color: transparent;
   background: var(--color-primary-soft);
   color: var(--color-primary-strong);
 }
 .page .primaryLink:hover,
-.newPage > section > button:hover:not(:disabled),
+.newPage > :is(section, form) > button:hover:not(:disabled),
 .formActions > button:last-child:hover:not(:disabled) {
   background: var(--color-primary-soft-hover);
   text-decoration: none;
 }
 .page .primaryLink:active,
-.newPage > section > button:active:not(:disabled),
+.newPage > :is(section, form) > button:active:not(:disabled),
 .formActions > button:last-child:active:not(:disabled) { background: var(--color-primary-soft-active); }
 .primaryLink {
   display: inline-flex;
@@ -97,10 +96,38 @@
   color: var(--color-text-primary);
   font-size: 12px;
 }
-.detailNav { font-size: 12px; }
-.detailNav a { overflow-wrap: anywhere; }
-.detailHeader { display: grid; gap: 6px; padding-block-end: 12px; border-bottom: 1px solid var(--color-border-subtle); }
-.detailMeta { font-size: 12px; }
+.detailHeader {
+  gap: 6px 12px;
+  min-width: 0;
+  padding-block-end: 8px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+.detailHeader > :is(h1, nav, p, button) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.detailPage .detailHeader h1 {
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 24px;
+}
+.detailNav,
+.detailMeta {
+  font-size: 12px;
+  line-height: 18px;
+}
+.detailNav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--compact-button-height);
+}
+.detailMeta { gap: 4px 8px; }
+.resetButton {
+  margin-inline-start: auto;
+  white-space: normal;
+}
 
 .detailPage > :is(main, section, div) {
   width: 100%;
@@ -123,16 +150,20 @@
 .businessContent ol { margin: 8px 0 0; padding-inline-start: 20px; overflow-wrap: anywhere; }
 
 .newPage { max-width: 56rem; }
-.newPage > section {
+.newPage .detailHeader {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.newPage > :is(section, form) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   padding: 16px;
 }
-.newPage > section > label { display: grid; align-content: start; gap: 4px; min-width: 0; font-size: 12px; color: var(--color-text-secondary); }
-.newPage > section > label > :is(input, select, textarea, [data-date-field]) { width: 100%; }
-.newPage > section > :is(fieldset, p, button, .formActions, label:has(textarea)) { grid-column: 1 / -1; }
-.newPage > section > button { justify-self: start; }
+.newPage > :is(section, form) > label { display: grid; align-content: start; gap: 4px; min-width: 0; font-size: 12px; color: var(--color-text-secondary); }
+.newPage > :is(section, form) > label > :is(input, select, textarea, [data-date-field]) { width: 100%; }
+.newPage > :is(section, form) > :is(fieldset, p, button, .formActions, label:has(textarea)) { grid-column: 1 / -1; }
+.newPage > :is(section, form) > button { justify-self: start; }
 .newPage fieldset {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 168px), 1fr));
@@ -153,8 +184,8 @@
   .list li a,
   .empty,
   .businessContent,
-  .newPage > section { padding-inline: 12px; }
+  .newPage > :is(section, form) { padding-inline: 12px; }
   .list li a { align-items: flex-start; flex-direction: column; min-height: 44px; }
-  .newPage > section { grid-template-columns: minmax(0, 1fr); }
+  .newPage > :is(section, form) { grid-template-columns: minmax(0, 1fr); }
   .businessContent summary { min-height: var(--compact-button-height); }
 }

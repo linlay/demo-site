@@ -19,6 +19,7 @@ import { BusinessService } from '../service/businessService';
 import { ServerBusinessActions } from '../components/ServerBusinessActions';
 import { ServerBusinessForm } from '../components/ServerBusinessForm';
 import { SelectField } from '../components/SelectField';
+import { AppLink } from '../components/AppShell';
 import styles from './ServerBusinessPage.module.css';
 import ServerApprovalCenterPage from './ServerApprovalCenterPage';
 import { PageAccessNotice } from '../components/PageAccessNotice';
@@ -26,6 +27,11 @@ import { PageAccessNotice } from '../components/PageAccessNotice';
 type Scene = 'O01' | 'O08' | 'O09';
 type Row = Approval | Travel | Expense | BusinessTask;
 type Item = Approval | Travel | Expense;
+const workbenchTabs = [
+  { key: 'open', label: '待办', count: 'pending', table: '待办事项' },
+  { key: 'done', label: '已办', count: 'done', table: '已办事项' },
+  { key: 'overdue', label: '逾期未办', count: 'overdue', table: '逾期未办' }
+] as const;
 const statuses: Record<string, string> = {
   open: '待办',
   done: '已办',
@@ -35,6 +41,7 @@ const statuses: Record<string, string> = {
   returned: '已退回',
   withdrawn: '已撤回'
 };
+const taskOutcomes: Record<string, string> = { approve: 'approved', return: 'returned' };
 function title(row: Row): string {
   return 'title' in row ? row.title : 'origin' in row ? `${row.origin} → ${row.destination}` : row.travelFormId;
 }
@@ -130,7 +137,7 @@ function BusinessView({
     try {
       const next = await service.call<BusinessPage<Row>>(
         operation,
-        { actorId, query: search, status: filter, page, pageSize: 20 },
+        { actorId, query: search, status: filter, page, pageSize: 20, ...(tab === 'overdue' ? { overdueOnly: true } : {}) },
         request.signal
       );
       if (sequence.current !== current) return revision.current;
@@ -204,6 +211,15 @@ function BusinessView({
   const employee = (id: string | null) => demo.session.employees.find((e) => e.id === id)?.name ?? id ?? '—';
   const formatTime = (value: string | null) =>
     value ? new Date(value).toLocaleString(locale, { timeZone: 'Asia/Shanghai', hour12: false }) : '—';
+  function changeTab(nextTab: string): void {
+    if (nextTab === tab) return;
+    setTab(nextTab);
+    setSelected('');
+    setDetail(undefined);
+    setPage(1);
+    setData(undefined);
+    setLoading(true);
+  }
   async function decide(action: 'approve' | 'return' | 'withdraw' | 'submit'): Promise<void> {
     if (!detail || busy) return;
     const item = detail.item;
@@ -237,51 +253,30 @@ function BusinessView({
   return (
     <section className={styles.page} aria-label={t(scene === 'O01' ? '工作台与待办' : '差旅与费用')}>
       <ServerBusinessActions scene={scene} service={service} refresh={refresh} />
-      {summary && (
-        <div className={styles.metrics}>
-          <article>
-            <span>{t('待办')}</span>
-            <strong>{summary.pending}</strong>
-          </article>
-          <article>
-            <span>{t('已办')}</span>
-            <strong>{summary.done}</strong>
-          </article>
-          <article>
-            <span>{t('逾期未办')}</span>
-            <strong>{summary.overdue}</strong>
-          </article>
-        </div>
-      )}
-      <div className={scene === 'O01' ? styles.workbenchControls : styles.listControls}>
-        <nav className={styles.tabs} aria-label={t('业务分类')}>
-          {(scene === 'O01'
-            ? [
-                ['open', '待办'],
-                ['done', '已办']
-              ]
-            : scene === 'O09'
-              ? [
-                  ['travel', '差旅申请'],
-                  ['expense', '费用报销']
-                ]
-              : [['approval', '申请列表']]
-          ).map(([key, label]) => (
+      {scene === 'O01' && (
+        <div className={styles.metrics} role="group" aria-label={t('业务分类')}>
+          {workbenchTabs.map(({ key, label, count }) => (
             <button
               key={key}
               type="button"
+              className={styles.metric}
               aria-pressed={tab === key}
-              onClick={() => {
-                setTab(key);
-                setSelected('');
-                setDetail(undefined);
-                setPage(1);
-              }}
+              onClick={() => changeTab(key)}
             >
-              {t(label)}
+              <span>{t(label)}</span>
+              <strong>{summary?.[count] ?? '—'}</strong>
             </button>
           ))}
-          {scene !== 'O01' && (
+        </div>
+      )}
+      <div className={styles.listControls}>
+        {scene !== 'O01' && (
+          <nav className={styles.tabs} aria-label={t('业务分类')}>
+            {(scene === 'O09' ? [['travel', '差旅申请'], ['expense', '费用报销']] : [['approval', '申请列表']]).map(([key, label]) => (
+              <button key={key} type="button" aria-pressed={tab === key} onClick={() => changeTab(key)}>
+                {t(label)}
+              </button>
+            ))}
             <button
               className={`${styles.primaryButton} ${styles.newApproval}`}
               type="button"
@@ -292,8 +287,8 @@ function BusinessView({
             >
               {t('新建申请')}
             </button>
-          )}
-        </nav>
+          </nav>
+        )}
         <form
           className={styles.filters}
           onSubmit={(e) => {
@@ -356,7 +351,7 @@ function BusinessView({
         />
       )}
       <div className={styles.table} aria-busy={loading}>
-        <table aria-label={scene === 'O01' ? t(tab === 'done' ? '已办事项' : '待办事项') : undefined}>
+        <table aria-label={scene === 'O01' ? t(workbenchTabs.find(({ key }) => key === tab)?.table ?? '待办事项') : undefined}>
           {scene !== 'O01' && <caption>{t(tab === 'travel' ? '差旅申请' : tab === 'expense' ? '费用报销' : '申请列表')}</caption>}
           <thead>
             <tr>
@@ -365,52 +360,60 @@ function BusinessView({
               <th>{t('申请人／处理人')}</th>
               <th className={styles.numericCell}>{t('版本')}</th>
               <th>{t(tab === 'done' ? '办理时间' : '日期')}</th>
-              <th className={styles.centeredCell}>{t('操作')}</th>
+              {scene !== 'O01' && <th className={styles.centeredCell}>{t('操作')}</th>}
             </tr>
           </thead>
           <tbody>
-            {data?.items.map((row) => (
-              <tr key={row.id}>
-                <td>
-                  <strong>{title(row)}</strong>
-                  <small>{row.id}</small>
-                </td>
-                <td className={styles.centeredCell}>
-                  <span className={styles.statusTag} data-status={'sourceStatus' in row ? row.sourceStatus : row.status}>
-                    {t(statuses['sourceStatus' in row ? row.sourceStatus : row.status] ?? row.status)}
-                  </span>
-                </td>
-                <td>{employee('assigneeId' in row ? (row.completedBy ?? row.assigneeId) : row.applicantId)}</td>
-                <td className={styles.numericCell}>{'sourceVersion' in row ? row.sourceVersion : row.businessVersion}</td>
-                <td>{formatTime('dueAt' in row ? (row.completedAt ?? row.dueAt) : row.createdAt)}</td>
-                <td className={styles.centeredCell}>
-                  <button
-                    className={styles.rowAction}
-                    type="button"
-                    aria-label={t('查看详情')}
-                    title={t('查看详情')}
-                    onClick={() => {
-                      if ('sourceId' in row)
-                        navigate(`/scenes/${row.scenarioId}/objects/${row.sourceId}`);
-                      else {
-                        setSelected(row.id);
-                        setDetail(undefined);
-                      }
-                    }}
-                  >
-                    <EyeOutlined aria-hidden="true" />
-                  </button>
-                  {'outcome' in row && row.outcome && (
-                    <small>
-                      {t(row.outcome === 'approve' ? '已批准' : row.outcome === 'return' ? '已退回' : '已撤回')}
-                    </small>
+            {data?.items.map((row) => {
+              const status = 'sourceStatus' in row ? row.sourceStatus : row.status;
+              const outcome = 'outcome' in row && row.outcome
+                ? taskOutcomes[row.outcome] ?? 'withdrawn'
+                : undefined;
+              return (
+                <tr key={row.id}>
+                  <td>
+                    {'sourceId' in row ? (
+                      <AppLink
+                        href={`/scenes/${row.scenarioId}/objects/${encodeURIComponent(row.sourceId)}`}
+                        navigate={navigate}
+                        className={styles.taskLink}
+                      >
+                        {title(row)}
+                      </AppLink>
+                    ) : <strong>{title(row)}</strong>}
+                    <small>{row.id}</small>
+                  </td>
+                  <td className={styles.centeredCell}>
+                    <span className={styles.statusTag} data-status={status}>
+                      {t(statuses[status] ?? row.status)}
+                    </span>
+                    {outcome && outcome !== status && <small>{t(statuses[outcome])}</small>}
+                  </td>
+                  <td>{employee('assigneeId' in row ? (row.completedBy ?? row.assigneeId) : row.applicantId)}</td>
+                  <td className={styles.numericCell}>{'sourceVersion' in row ? row.sourceVersion : row.businessVersion}</td>
+                  <td>{formatTime('dueAt' in row ? (row.completedAt ?? row.dueAt) : row.createdAt)}</td>
+                  {scene !== 'O01' && (
+                    <td className={styles.centeredCell}>
+                      <button
+                        className={styles.rowAction}
+                        type="button"
+                        aria-label={t('查看详情')}
+                        title={t('查看详情')}
+                        onClick={() => {
+                          setSelected(row.id);
+                          setDetail(undefined);
+                        }}
+                      >
+                        <EyeOutlined aria-hidden="true" />
+                      </button>
+                    </td>
                   )}
-                </td>
-              </tr>
-            ))}
+                </tr>
+              );
+            })}
             {!data?.items.length && (
               <tr>
-                <td colSpan={6}>{t(loading ? '正在查询…' : '暂无数据')}</td>
+                <td colSpan={scene === 'O01' ? 5 : 6}>{t(loading ? '正在查询…' : '暂无数据')}</td>
               </tr>
             )}
           </tbody>

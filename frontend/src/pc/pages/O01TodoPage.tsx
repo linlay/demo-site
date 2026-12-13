@@ -66,7 +66,7 @@ export default function O01TodoPage({
   const [service] = useState(() => new TodoService(repository));
   const actorId = useCurrentActor('EMP-002');
   const [date, setDate] = useState(() => service.query(QUERY).date);
-  const [tab, setTab] = useState<'pending' | 'done'>('pending');
+  const [filter, setFilter] = useState<'pending' | 'done' | 'overdue'>('pending');
   const [page, setPage] = useState(1);
   const [keyword, setKeyword] = useState('');
   const [historyDate, setHistoryDate] = useState('');
@@ -76,8 +76,9 @@ export default function O01TodoPage({
   useEffect(() => service.subscribe(() => setRevision((value) => value + 1)), [service]);
 
   const state = repository.snapshot();
-  const visible = service.query({ actorId }).items;
+  const { items: visible, date: demoDate } = service.query({ actorId });
   const history = service.history({ actorId });
+  const overdue = visible.filter((row) => row.priority === 'overdue');
   const current = objectId
     ? state.todos.find(
         (todo) =>
@@ -86,8 +87,8 @@ export default function O01TodoPage({
       )
     : undefined;
   const rows =
-    tab === 'pending'
-      ? visible.map((row) => ({ ...row, completedAt: null as string | null }))
+    filter !== 'done'
+      ? (filter === 'overdue' ? overdue : visible).map((row) => ({ ...row, completedAt: null }))
       : history.map((row) => ({
           todoId: row.id,
           title: row.title,
@@ -100,10 +101,11 @@ export default function O01TodoPage({
           canComplete: false,
           sourceVersion: null
         }));
+  const searchTerm = keyword.trim().toLocaleLowerCase();
   const filtered = rows.filter(
     (row) =>
-      `${row.title} ${row.todoId} ${row.sourceId}`.toLocaleLowerCase().includes(keyword.trim().toLocaleLowerCase()) &&
-      (tab !== 'done' ||
+      `${row.title} ${row.todoId} ${row.sourceId}`.toLocaleLowerCase().includes(searchTerm) &&
+      (filter !== 'done' ||
         !historyDate ||
         new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(
           new Date(row.completedAt ?? row.dueAt)
@@ -111,6 +113,7 @@ export default function O01TodoPage({
   );
   const currentPage = Math.min(page, Math.max(1, Math.ceil(filtered.length / 20)));
   const pageRows = filtered.slice((currentPage - 1) * 20, currentPage * 20);
+  const hasProcessActions = filtered.some((row) => row.canComplete);
   const summary = /^\d{4}-\d{2}-\d{2}$/.test(date) ? service.summarize({ actorId, date }) : null;
 
   const queryAction: AwcpActionRegistration<TodoQueryInput> = {
@@ -181,6 +184,32 @@ export default function O01TodoPage({
     }
   }
 
+  const metrics = [
+    {
+      filter: 'pending',
+      label: '待办',
+      value: visible.length,
+      description: '今天到期及此前未办事项',
+      icon: <FileTextOutlined />,
+      tone: styles.blue
+    },
+    {
+      filter: 'done',
+      label: '已办',
+      value: history.length,
+      description: '全部演示历史',
+      icon: <CheckCircleOutlined />,
+      tone: styles.teal
+    },
+    {
+      filter: 'overdue',
+      label: '逾期未办',
+      value: overdue.length,
+      description: '优先关注，及时处理',
+      icon: <ClockCircleOutlined />,
+      tone: styles.amber
+    }
+  ] as const;
   const shortcuts = [
     {
       href: '/scenes/O08/new/approval',
@@ -219,37 +248,29 @@ export default function O01TodoPage({
       {current && <h2>{current.title}</h2>}
       {!current && (
         <>
-          <div className={styles.metrics}>
-            <article>
-              <span className={`${styles.metricIcon} ${styles.blue}`}>
-                <FileTextOutlined />
-              </span>
-              <div>
-                <p>{t('当前待办')}</p>
-                <strong>{visible.length}</strong>
-                <small>{t('今天到期及此前未办事项')}</small>
-              </div>
-            </article>
-            <article>
-              <span className={`${styles.metricIcon} ${styles.amber}`}>
-                <ClockCircleOutlined />
-              </span>
-              <div>
-                <p>{t('逾期待办')}</p>
-                <strong>{visible.filter((row) => row.priority === 'overdue').length}</strong>
-                <small>{t('优先关注，及时处理')}</small>
-              </div>
-            </article>
-            <article>
-              <span className={`${styles.metricIcon} ${styles.teal}`}>
-                <CheckCircleOutlined />
-              </span>
-              <div>
-                <p>{t('我的已办')}</p>
-                <strong>{history.length}</strong>
-                <small>{t('全部演示历史')}</small>
-              </div>
-            </article>
+          <div className={styles.metrics} role="group" aria-label={t('工作台事项')}>
+            {metrics.map((metric) => (
+              <button
+                key={metric.filter}
+                type="button"
+                className={styles.metricCard}
+                aria-pressed={filter === metric.filter}
+                aria-controls="todo-panel"
+                onClick={() => {
+                  setFilter(metric.filter);
+                  setPage(1);
+                }}
+              >
+                <span className={`${styles.metricIcon} ${metric.tone}`} aria-hidden="true">
+                  {metric.icon}
+                </span>
+                <span className={styles.metricText}>
+                  <span>{t(metric.label)}</span>
+                  <strong>{metric.value}</strong>
+                  <small>{t(metric.description)}</small>
+                </span>
+              </button>
+            ))}
           </div>
           <section className={styles.quickSection} aria-label={t('发起业务流程')}>
             <div className={styles.sectionHeading}>
@@ -306,27 +327,8 @@ export default function O01TodoPage({
           </div>
         </article>
       ) : (
-        <section className={styles.todoPanel}>
+        <section id="todo-panel" className={styles.todoPanel} aria-label={t('工作台事项')}>
           <div className={styles.panelHeading}>
-            <div className={styles.tabs} role="tablist" aria-label={t('工作台事项')}>
-              {(['pending', 'done'] as const).map((key) => (
-                <button
-                  key={key}
-                  id={`todo-tab-${key}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === key}
-                  aria-controls="todo-panel"
-                  onClick={() => {
-                    setTab(key);
-                    setPage(1);
-                  }}
-                >
-                  {t(key === 'pending' ? '我的待办' : '我的已办')}{' '}
-                  <span className={styles.count}>{key === 'pending' ? visible.length : history.length}</span>
-                </button>
-              ))}
-            </div>
             <div className={styles.listFilters}>
               <label>
                 {t('搜索事项')}{' '}
@@ -340,7 +342,7 @@ export default function O01TodoPage({
                   }}
                 />
               </label>
-              {tab === 'done' && (
+              {filter === 'done' && (
                 <label>
                   {t('办理日期')}{' '}
                   <DateField
@@ -366,18 +368,18 @@ export default function O01TodoPage({
               )}
             </div>
             <span className={styles.demoDate}>
-              {t('演示日期')} {service.query({ actorId }).date}
+              {t('演示日期')} {demoDate}
             </span>
           </div>
-          <div id="todo-panel" role="tabpanel" aria-labelledby={`todo-tab-${tab}`}>
+          <div>
             <div className={styles.tableScroll}>
               <table className={styles.todoTable}>
                 <thead>
                   <tr>
                     <th>{t('事项')}</th>
-                    <th>{t(tab === 'done' ? '办理时间' : '到期时间')}</th>
-                    <th>{t('状态')}</th>
-                    <th>{t('操作')}</th>
+                    <th>{t(filter === 'done' ? '办理时间' : '到期时间')}</th>
+                    <th className={styles.centeredColumn}>{t('状态')}</th>
+                    {hasProcessActions && <th className={styles.centeredColumn}>{t('操作')}</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -399,36 +401,28 @@ export default function O01TodoPage({
                         </div>
                       </td>
                       <td className={styles.dueDate}>{formatDate(row.completedAt ?? row.dueAt)}</td>
-                      <td>
+                      <td className={styles.centeredColumn}>
                         <span
-                          className={`${styles.statusPill} ${tab === 'pending' && row.priority === 'overdue' ? styles.overdue : styles.today}`}
+                          className={`${styles.statusPill} ${row.priority === 'overdue' ? styles.overdue : styles.today}`}
                         >
-                          {t(tab === 'done' ? '已办结' : row.priority === 'overdue' ? '逾期' : '今日待办')}
+                          {t(filter === 'done' ? '已办结' : row.priority === 'overdue' ? '逾期' : '今日待办')}
                         </span>
                       </td>
-                      <td>
-                        {row.canComplete ? (
-                          <button
-                            className={styles.processButton}
-                            type="button"
-                            aria-label={t('处理待办')}
-                            title={t('处理待办')}
-                            onClick={() => complete(row)}
-                          >
-                            <CheckCircleOutlined aria-hidden="true" />
-                          </button>
-                        ) : (
-                          <AppLink
-                            href={`/scenes/O01/objects/${encodeURIComponent(row.todoId)}`}
-                            navigate={navigate}
-                            className={styles.rowLink}
-                            title={t('查看详情')}
-                          >
-                            <ArrowRightOutlined aria-hidden="true" />
-                            <span className={styles.srOnly}>{t('查看详情')}</span>
-                          </AppLink>
-                        )}
-                      </td>
+                      {hasProcessActions && (
+                        <td className={styles.centeredColumn}>
+                          {row.canComplete && (
+                            <button
+                              className={styles.processButton}
+                              type="button"
+                              aria-label={t('处理待办')}
+                              title={t('处理待办')}
+                              onClick={() => complete(row)}
+                            >
+                              <CheckCircleOutlined aria-hidden="true" />
+                            </button>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

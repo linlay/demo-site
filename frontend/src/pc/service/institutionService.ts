@@ -133,7 +133,7 @@ function textErrors(value: string, path: string, max: number): AwcpFieldError[] 
     ? []
     : [fieldError([path], `内容须为 1 到 ${max} 字。`)];
 }
-function materialReasons(state: DemoState, profile: InstitutionProfile, materialIds: string[]): string[] {
+export function materialReasons(state: DemoState, profile: InstitutionProfile, materialIds: string[]): string[] {
   const reasons: string[] = [];
   if (profile.policyVersion !== state.institutionPolicy.version) reasons.push('机构服务规则版本不一致');
   if (!profile.scopes.includes(state.institutionPolicy.serviceScope)) reasons.push('机构不在研究路演服务范围内');

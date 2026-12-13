@@ -6,7 +6,7 @@ import { useDemoSession } from '../hooks/useDemoSession';
 import { getMcpConnection } from '../service/mcpConnection';
 import styles from './McpConnection.module.css';
 
-export function McpConnection() {
+export function McpConnection({ onOpen, afterClose }: { onOpen?(): void; afterClose?(): void } = {}) {
   const { t } = usePreferences();
   const demo = useDemoSession();
   const connection = getMcpConnection(demo?.session);
@@ -35,11 +35,12 @@ export function McpConnection() {
         onClick={() => {
           setCopyStatus('');
           setOpen(true);
+          onOpen?.();
         }}
       >
-        <ApiOutlined /> {t('MCP 连接')}
+        <ApiOutlined aria-hidden="true" /> {t('MCP 连接')}
       </button>
-      <Modal title={t('MCP 连接')} open={open} onCancel={() => setOpen(false)} footer={null} centered width={640}>
+      <Modal title={t('MCP 连接')} open={open} onCancel={() => setOpen(false)} afterClose={afterClose} footer={null} centered width={640}>
         {connection ? (
           <div className={styles.content}>
             <div>

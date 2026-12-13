@@ -47,12 +47,17 @@ func (s *Server) business(w http.ResponseWriter, r *http.Request) {
 		if err = s.decodeBusiness(w, r, &in, &in.ExpectedGeneration); err == nil {
 			out, err = s.Sessions.TodoSummarize(ctx, a, in)
 		}
-	case "todos_query", "done_query", "workbench_summary", "approvals_query", "travels_query", "expenses_query":
+	case "todos_query":
+		var in model.TodosQuery
+		if err = s.decodeBusiness(w, r, &in, &in.ExpectedGeneration); err == nil {
+			out, err = s.Sessions.Todos(ctx, a, in)
+		}
+	case "done_query", "workbench_summary", "approvals_query", "travels_query", "expenses_query":
 		var in model.BusinessQuery
 		if err = s.decodeBusiness(w, r, &in, &in.ExpectedGeneration); err == nil {
 			switch op {
-			case "todos_query", "done_query":
-				out, err = s.Sessions.Tasks(ctx, a, in, op == "done_query")
+			case "done_query":
+				out, err = s.Sessions.Tasks(ctx, a, in, true)
 			case "workbench_summary":
 				out, err = s.Sessions.Workbench(ctx, a, in)
 			case "approvals_query":

@@ -19,6 +19,7 @@ export interface DemoSession {
   recordCount: number;
   mcpAvailable?: boolean;
   mcpConnectUrl?: string;
+  desktopBrand?: 'cutej' | 'zenmind';
   revision?: number;
   eventCursor?: string;
   operationId?: string;
