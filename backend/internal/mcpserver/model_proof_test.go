@@ -41,12 +41,24 @@ func proofFixture(t *testing.T) (*modelproof.Verifier, *rsa.PrivateKey) {
 		t.Fatal(err)
 	}
 	path := filepath.Join(dir, "proof.json")
-	if err := os.WriteFile(path, []byte(`{"issuer":"transit-hub","audience":"demo","public_keys":{"test":"hub.pem"},"allowed_models":{"provider":["upstream"],"other":["different"]}}`), 0600); err != nil {
+	if err := os.WriteFile(path, []byte(`{"issuer":"transit-hub","public_keys":{"test":"hub.pem"},"allowed_models":{"provider":["upstream"],"other":["different"]}}`), 0600); err != nil {
 		t.Fatal(err)
 	}
 	v, err := modelproof.Load(path)
 	if err != nil {
 		t.Fatal(err)
+	}
+	// A leftover audience setting must not silently turn into generic trust.
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacy := bytes.Replace(raw, []byte(`{"issuer"`), []byte(`{"audience":"demo","issuer"`), 1)
+	if err = os.WriteFile(filepath.Join(dir, "legacy.json"), legacy, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = modelproof.Load(filepath.Join(dir, "legacy.json")); err != modelproof.ErrConfig {
+		t.Fatalf("expected legacy trust configuration to fail, got %v", err)
 	}
 	return v, key
 }
@@ -57,7 +69,7 @@ func signProof(t *testing.T, key *rsa.PrivateKey, canonical string, overrides ma
 	encode := base64.RawURLEncoding.EncodeToString
 	digest := sha256.Sum256([]byte(canonical))
 	header := map[string]any{"alg": "RS256", "typ": "model-proof+jwt", "kid": "test"}
-	claims := map[string]any{"v": 1, "iss": "transit-hub", "aud": "demo", "iat": now, "exp": now + 60, "jti": rand.Text(),
+	claims := map[string]any{"v": 1, "iss": "transit-hub", "iat": now, "exp": now + 60, "jti": rand.Text(),
 		"provider": "provider", "model": "upstream", "request_id": "req", "response_id": "resp", "call_id": "call",
 		"tool": "context_get", "args_sha256": encode(digest[:])}
 	for k, v := range overrides {
@@ -186,6 +198,9 @@ func TestModelProofLivePolicy(t *testing.T) {
 		claims map[string]any
 		code   string
 	}{
+		{"legacy local audience", map[string]any{"aud": "demo"}, "invalid"},
+		{"legacy array audience", map[string]any{"aud": []string{"demo"}}, "invalid"},
+		{"null audience", map[string]any{"aud": json.RawMessage("null")}, "invalid"},
 		{"public alias", map[string]any{"public_model": "chat-default"}, ""},
 		{"same model other provider", map[string]any{"public_model": "chat-default", "provider": "other"}, "denied"},
 		{"alias cannot authorize", map[string]any{"public_model": "upstream", "model": "different"}, "denied"},

@@ -20,9 +20,9 @@ import (
 )
 
 type Verifier struct {
-	issuer, audience string
-	keys             map[string]*rsa.PublicKey
-	allowed          map[string][]string
+	issuer  string
+	keys    map[string]*rsa.PublicKey
+	allowed map[string][]string
 }
 
 var (
@@ -39,13 +39,12 @@ func Load(path string) (*Verifier, error) {
 	defer f.Close()
 	var cfg struct {
 		Issuer     string              `json:"issuer"`
-		Audience   string              `json:"audience"`
 		PublicKeys map[string]string   `json:"public_keys"`
 		Allowed    map[string][]string `json:"allowed_models"`
 	}
 	dec := json.NewDecoder(f)
 	dec.DisallowUnknownFields()
-	if dec.Decode(&cfg) != nil || dec.Decode(new(any)) != io.EOF || cfg.Issuer == "" || cfg.Audience == "" || len(cfg.PublicKeys) == 0 || len(cfg.Allowed) == 0 {
+	if dec.Decode(&cfg) != nil || dec.Decode(new(any)) != io.EOF || cfg.Issuer == "" || len(cfg.PublicKeys) == 0 || len(cfg.Allowed) == 0 {
 		return nil, ErrConfig
 	}
 	for provider, models := range cfg.Allowed {
@@ -73,7 +72,7 @@ func Load(path string) (*Verifier, error) {
 		}
 		keys[kid] = key
 	}
-	return &Verifier{cfg.Issuer, cfg.Audience, keys, cfg.Allowed}, nil
+	return &Verifier{cfg.Issuer, keys, cfg.Allowed}, nil
 }
 
 // Admission contains only the fields needed by the replay store.
@@ -133,23 +132,23 @@ func (v *Verifier) Verify(token, tool string, args []byte, now time.Time) (Admis
 	var publicModel json.RawMessage
 	var version, choice int
 	var issued int64
-	var issuer, audience, provider, model, requestID, responseID, callID, name, digest string
+	var issuer, provider, model, requestID, responseID, callID, name, digest string
 	if err != nil || !decodeFields(payload, map[string]any{
-		"v": &version, "iss": &issuer, "aud": &audience, "iat": &issued,
+		"v": &version, "iss": &issuer, "iat": &issued,
 		"exp": &admission.ExpiresAt, "jti": &admission.ID, "provider": &provider, "model": &model,
 		"request_id": &requestID, "response_id": &responseID, "call_id": &callID, "choice_index": &choice,
 		"tool": &name, "args_sha256": &digest, "public_model": &publicModel,
 	}, "choice_index", "public_model") {
 		return Admission{}, ErrInvalid
 	}
-	// Older v1 proofs omit this signed trace field. Never use it for admission.
+	// Generic v1 rejects any aud via the strict field list. public_model is optional. Never use it for admission.
 	if publicModel != nil {
 		var alias string
 		if json.Unmarshal(publicModel, &alias) != nil || alias == "" {
 			return Admission{}, ErrInvalid
 		}
 	}
-	if version != 1 || issuer != v.issuer || audience != v.audience || name != tool ||
+	if version != 1 || issuer != v.issuer || name != tool ||
 		issued <= 0 || issued > now.Unix() || admission.ExpiresAt <= now.Unix() || admission.ExpiresAt-issued > 600 ||
 		admission.ID == "" || requestID == "" || responseID == "" || callID == "" || choice < 0 {
 		return Admission{}, ErrInvalid

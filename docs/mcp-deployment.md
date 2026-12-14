@@ -35,7 +35,7 @@ Node/pnpm 只用于开发和构建。已有前端构建后可直接 `make dev-ba
 | AWCP_MCP_PUBLIC_DEMO_LOGIN | false | 显式允许公开 demo / demo，并在两种登录页显示凭据 |
 | AWCP_MCP_RESET_ENABLED | false | 是否开放重置工具 |
 | AWCP_MCP_MAX_CONCURRENT | 8 | MCP 请求并发上限 |
-| AWCP_MCP_MODEL_PROOF_CONFIG | 空 | 可选的 Hub 公钥、签发方、本站 audience 和允许模型对配置文件路径 |
+| AWCP_MCP_MODEL_PROOF_CONFIG | 空 | 可选的 Hub 公钥、签发方和允许模型对配置文件路径 |
 | AWCP_MCP_MODEL_PROOF_ADMIN_SHA256 | 空 | 独立站点管理密钥的 SHA-256 十六进制摘要，留空只读 |
 
 **开发设置 → MCP 模型校验** 控制全部 `tools/call`，默认关闭。开启前先按 [模型证明接入说明](mcp-model-proof.md) 配好信任文件与管理密钥，并确认 Hub 已签发、调用端已透传证明。开关写入 SQLite，切换后沿用原连接和授权。
