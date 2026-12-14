@@ -1,0 +1,36 @@
+.controls {
+  display: grid;
+  gap: 4px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: normal;
+}
+
+.row,
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--compact-control-height);
+  gap: 6px;
+}
+
+.controls input {
+  width: 100%;
+  box-sizing: border-box;
+  color: var(--color-text-primary);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  padding: 6px 8px;
+  border-radius: 4px;
+}
+
+.actions {
+  margin-top: 6px;
+  justify-content: flex-end;
+}
+
+.warning {
+  color: var(--color-amber-primary);
+}

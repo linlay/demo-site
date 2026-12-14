@@ -62,9 +62,22 @@ func setup(t *testing.T) (*mcpserver.Handler, *service.Sessions, model.Session) 
 
 func call(t *testing.T, h http.Handler, version, token, method, name string, args any) *httptest.ResponseRecorder {
 	t.Helper()
+	return callWithProof(t, h, version, token, method, name, args, "")
+}
+
+func callWithProof(t *testing.T, h http.Handler, version, token, method, name string, args any, proof string) *httptest.ResponseRecorder {
+	t.Helper()
 	params := map[string]any{}
 	if version == "2026-07-28" {
 		params["_meta"] = map[string]any{"io.modelcontextprotocol/protocolVersion": version, "io.modelcontextprotocol/clientInfo": map[string]string{"name": "integration-test", "version": "1.0.0"}, "io.modelcontextprotocol/clientCapabilities": map[string]any{}}
+	}
+	if proof != "" {
+		meta, ok := params["_meta"].(map[string]any)
+		if !ok {
+			meta = map[string]any{}
+			params["_meta"] = meta
+		}
+		meta["model_proof"] = proof
 	}
 	if name != "" {
 		params["name"] = name

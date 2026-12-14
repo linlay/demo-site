@@ -5,6 +5,7 @@ import { usePreferences } from '../../common/preferences/context';
 import styles from './AppShell.module.css';
 import { AwcpControls } from './AwcpControls';
 import { McpConnection } from './McpConnection';
+import { ModelProofControls } from './ModelProofControls';
 import { RealtimeControls } from './RealtimeControls';
 
 const subscribeWithoutRealtime = () => () => undefined;
@@ -65,6 +66,7 @@ export function HeaderSettings() {
       <section id={id} className={styles.settingsPanel} aria-label={label} hidden={!open}>
         <AwcpControls />
         <McpConnection onOpen={() => setOpen(false)} afterClose={() => trigger.current?.focus()} />
+        {open && <ModelProofControls />}
         <RealtimeControls />
       </section>
     </div>

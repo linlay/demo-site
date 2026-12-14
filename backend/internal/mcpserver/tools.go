@@ -113,6 +113,7 @@ func minTime(a, b time.Time) time.Time {
 
 func (h *Handler) server(v verified) *mcp.Server {
 	s := mcp.NewServer(protocolImplementation, &mcp.ServerOptions{Logger: h.Logger, Capabilities: &mcp.ServerCapabilities{Tools: &mcp.ToolCapabilities{}}})
+	s.AddReceivingMiddleware(h.checkModelProof)
 	p := v.Principal
 	add(h, s, v, "context_get", "读取演示上下文", "读取已授权空间、场景支持、单步流转动作及当前数据版本；包含业务数据与历史样本，actorId仅用于虚构人员角色模拟。未关联时按错误中的 connectUrl 登录。", object(nil), true, func(ctx context.Context, _ Empty) (ContextOutput, error) {
 		view, err := h.Sessions.MCPContext(ctx, p)

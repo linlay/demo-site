@@ -1,5 +1,5 @@
 import type { BusinessOperation } from './business';
-import type { ApiFailure, AwcpSettings, DemoSession, ReportFilter, ReportResult } from './types';
+import type { ApiFailure, AwcpSettings, ModelProofSettings, DemoSession, ReportFilter, ReportResult } from './types';
 
 export class ApiError extends Error {
   constructor(readonly status: number, readonly failure: ApiFailure) {
@@ -55,6 +55,15 @@ export class DemoApi {
   updateAwcpSettings(activeEnabled: boolean, expectedVersion: number): Promise<AwcpSettings> {
     if (this.blocked) return Promise.reject(new ApiError(409, { code: 'session.generation-conflict', message: '演示空间已变化，请先载入最新数据。' }));
     return this.request<AwcpSettings>('/settings/awcp', 'POST', { activeEnabled, expectedVersion });
+  }
+
+  modelProofSettings(): Promise<ModelProofSettings> {
+    return this.request<ModelProofSettings>('/settings/mcp-model-proof', 'GET');
+  }
+
+  updateModelProofSettings(enabled: boolean, expectedVersion: number, adminKey: string): Promise<ModelProofSettings> {
+    if (this.blocked) return Promise.reject(new ApiError(409, { code: 'session.generation-conflict', message: '演示空间已变化，请先载入最新数据。' }));
+    return this.request<ModelProofSettings>('/settings/mcp-model-proof', 'POST', { enabled, expectedVersion, adminKey });
   }
 
   async reset(): Promise<DemoSession> {

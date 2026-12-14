@@ -43,6 +43,8 @@ func New(sessions *service.Sessions, c config.Config, logger *slog.Logger) http.
 	mux.HandleFunc("POST /api/v1/business/{operation}", s.business)
 	mux.HandleFunc("POST /api/v1/business/{operation}/{validation}", s.business)
 	if c.MCP.Enabled {
+		mux.HandleFunc("GET /api/v1/settings/mcp-model-proof", s.modelProofSettings)
+		mux.HandleFunc("POST /api/v1/settings/mcp-model-proof", s.updateModelProofSettings)
 		mcpHandler := mcpserver.New(c.MCP, c.Origins, sessions, logger)
 		portal := mcpserver.NewPortal(mcpHandler)
 		mux.Handle("/mcp", mcpHandler)
