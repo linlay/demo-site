@@ -84,7 +84,7 @@ type Admission struct {
 
 // Hub v1 uses flat objects. Decode exact field names once each, avoiding
 // encoding/json's case-insensitive struct matches and last-value-wins keys.
-func decodeFields(raw []byte, fields map[string]any) bool {
+func decodeFields(raw []byte, fields map[string]any, optional ...string) bool {
 	if !json.Valid(raw) || !validUnicode(raw) {
 		return false
 	}
@@ -100,7 +100,9 @@ func decodeFields(raw []byte, fields map[string]any) bool {
 		}
 		delete(fields, key)
 	}
-	delete(fields, "choice_index") // Only Chat Completions provides it.
+	for _, key := range optional {
+		delete(fields, key)
+	}
 	return len(fields) == 0
 }
 
@@ -128,6 +130,7 @@ func (v *Verifier) Verify(token, tool string, args []byte, now time.Time) (Admis
 	}
 	payload, err := encoding.DecodeString(body)
 	var admission Admission
+	var publicModel json.RawMessage
 	var version, choice int
 	var issued int64
 	var issuer, audience, provider, model, requestID, responseID, callID, name, digest string
@@ -135,9 +138,16 @@ func (v *Verifier) Verify(token, tool string, args []byte, now time.Time) (Admis
 		"v": &version, "iss": &issuer, "aud": &audience, "iat": &issued,
 		"exp": &admission.ExpiresAt, "jti": &admission.ID, "provider": &provider, "model": &model,
 		"request_id": &requestID, "response_id": &responseID, "call_id": &callID, "choice_index": &choice,
-		"tool": &name, "args_sha256": &digest,
-	}) {
+		"tool": &name, "args_sha256": &digest, "public_model": &publicModel,
+	}, "choice_index", "public_model") {
 		return Admission{}, ErrInvalid
+	}
+	// Older v1 proofs omit this signed trace field. Never use it for admission.
+	if publicModel != nil {
+		var alias string
+		if json.Unmarshal(publicModel, &alias) != nil || alias == "" {
+			return Admission{}, ErrInvalid
+		}
 	}
 	if version != 1 || issuer != v.issuer || audience != v.audience || name != tool ||
 		issued <= 0 || issued > now.Unix() || admission.ExpiresAt <= now.Unix() || admission.ExpiresAt-issued > 600 ||

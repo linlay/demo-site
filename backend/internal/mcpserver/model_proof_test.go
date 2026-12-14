@@ -41,7 +41,7 @@ func proofFixture(t *testing.T) (*modelproof.Verifier, *rsa.PrivateKey) {
 		t.Fatal(err)
 	}
 	path := filepath.Join(dir, "proof.json")
-	if err := os.WriteFile(path, []byte(`{"issuer":"hub","audience":"demo","public_keys":{"test":"hub.pem"},"allowed_models":{"provider":["upstream"],"other":["different"]}}`), 0600); err != nil {
+	if err := os.WriteFile(path, []byte(`{"issuer":"transit-hub","audience":"demo","public_keys":{"test":"hub.pem"},"allowed_models":{"provider":["upstream"],"other":["different"]}}`), 0600); err != nil {
 		t.Fatal(err)
 	}
 	v, err := modelproof.Load(path)
@@ -57,12 +57,14 @@ func signProof(t *testing.T, key *rsa.PrivateKey, canonical string, overrides ma
 	encode := base64.RawURLEncoding.EncodeToString
 	digest := sha256.Sum256([]byte(canonical))
 	header := map[string]any{"alg": "RS256", "typ": "model-proof+jwt", "kid": "test"}
-	claims := map[string]any{"v": 1, "iss": "hub", "aud": "demo", "iat": now, "exp": now + 60, "jti": rand.Text(),
+	claims := map[string]any{"v": 1, "iss": "transit-hub", "aud": "demo", "iat": now, "exp": now + 60, "jti": rand.Text(),
 		"provider": "provider", "model": "upstream", "request_id": "req", "response_id": "resp", "call_id": "call",
 		"tool": "context_get", "args_sha256": encode(digest[:])}
 	for k, v := range overrides {
 		if _, ok := header[k]; ok {
 			header[k] = v
+		} else if v == nil {
+			delete(claims, k)
 		} else {
 			claims[k] = v
 		}
@@ -179,7 +181,34 @@ func TestModelProofLivePolicy(t *testing.T) {
 	for _, blocked := range []map[string]any{{"provider": "other"}, {"model": "different"}, {"model": "alias"}} {
 		invoke("context_get", empty, signProof(t, key, "{}", blocked), "denied")
 	}
-	proof := signProof(t, key, "{}", nil)
+	for _, tc := range []struct {
+		name   string
+		claims map[string]any
+		code   string
+	}{
+		{"public alias", map[string]any{"public_model": "chat-default"}, ""},
+		{"same model other provider", map[string]any{"public_model": "chat-default", "provider": "other"}, "denied"},
+		{"alias cannot authorize", map[string]any{"public_model": "upstream", "model": "different"}, "denied"},
+		{"alias cannot replace model", map[string]any{"public_model": "upstream", "model": nil}, "invalid"},
+		{"provider case", map[string]any{"public_model": "upstream", "provider": "Provider"}, "denied"},
+		{"model case", map[string]any{"public_model": "upstream", "model": "Upstream"}, "denied"},
+		{"empty alias", map[string]any{"public_model": ""}, "invalid"},
+		{"null alias", map[string]any{"public_model": json.RawMessage("null")}, "invalid"},
+		{"numeric alias", map[string]any{"public_model": 42}, "invalid"},
+		{"unknown claim", map[string]any{"publicModel": "chat-default"}, "invalid"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			invoke("context_get", empty, signProof(t, key, "{}", tc.claims), tc.code)
+		})
+	}
+	proof := signProof(t, key, "{}", map[string]any{"choice_index": 0, "public_model": "chat-default"})
+	parts := strings.Split(proof, ".")
+	payload, err := base64.RawURLEncoding.DecodeString(parts[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	parts[1] = base64.RawURLEncoding.EncodeToString(bytes.Replace(payload, []byte("chat-default"), []byte("other-alias"), 1))
+	invoke("context_get", empty, strings.Join(parts, "."), "invalid")
 	i := strings.LastIndex(proof, ".") + 1
 	badSig := []byte(proof)
 	if badSig[i] == 'A' {
