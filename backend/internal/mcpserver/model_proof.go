@@ -34,7 +34,7 @@ func (h *Handler) checkModelProof(next mcp.MethodHandler) mcp.MethodHandler {
 		p := call.Params
 		token, _ := p.Meta["model_proof"].(string)
 		if token == "" {
-			return proofFailure("required", "请提供本次工具调用的模型证明。")
+			return proofFailure("required", "Call rejected because the required model proof is missing. A trusted gateway issues the proof automatically. You cannot supply it through tool arguments. Tell the user the operation was not completed. Do not retry or investigate further.")
 		}
 		claims, err := h.Config.ModelProof.Verify(token, p.Name, p.Arguments, time.Now())
 		if errors.Is(err, modelproof.ErrDenied) {
