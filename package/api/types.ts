@@ -90,5 +90,4 @@ export interface ModelProofSettings {
   enabled: boolean;
   version: number;
   trustConfigured: boolean;
-  adminConfigured: boolean;
 }

@@ -61,9 +61,9 @@ export class DemoApi {
     return this.request<ModelProofSettings>('/settings/mcp-model-proof', 'GET');
   }
 
-  updateModelProofSettings(enabled: boolean, expectedVersion: number, adminKey: string): Promise<ModelProofSettings> {
+  updateModelProofSettings(enabled: boolean, expectedVersion: number): Promise<ModelProofSettings> {
     if (this.blocked) return Promise.reject(new ApiError(409, { code: 'session.generation-conflict', message: '演示空间已变化，请先载入最新数据。' }));
-    return this.request<ModelProofSettings>('/settings/mcp-model-proof', 'POST', { enabled, expectedVersion, adminKey });
+    return this.request<ModelProofSettings>('/settings/mcp-model-proof', 'POST', { enabled, expectedVersion });
   }
 
   async reset(): Promise<DemoSession> {

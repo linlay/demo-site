@@ -1,7 +1,6 @@
 package config
 
 import (
-	"encoding/hex"
 	"fmt"
 	"log/slog"
 	"net/url"
@@ -19,7 +18,6 @@ type MCP struct {
 	PublicDemoLogin    bool
 	MaxConcurrent      int
 	ModelProof         *modelproof.Verifier
-	ProofAdminHash     []byte
 }
 
 func (c MCP) BaseURL() string          { return strings.TrimSuffix(c.PublicURL, "/mcp") }
@@ -40,13 +38,6 @@ func loadMCP(origins []string) (MCP, error) {
 		c.ModelProof, err = modelproof.Load(path)
 		if err != nil {
 			slog.Warn("invalid AWCP_MCP_MODEL_PROOF_CONFIG or RSA public keys")
-		}
-	}
-	if hash := value("AWCP_MCP_MODEL_PROOF_ADMIN_SHA256", ""); hash != "" {
-		if decoded, err := hex.DecodeString(hash); err == nil && len(decoded) == 32 {
-			c.ProofAdminHash = decoded
-		} else {
-			slog.Warn("invalid AWCP_MCP_MODEL_PROOF_ADMIN_SHA256")
 		}
 	}
 	if c.PublicDemoLogin, err = strconv.ParseBool(value("AWCP_MCP_PUBLIC_DEMO_LOGIN", "false")); err != nil {

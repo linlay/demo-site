@@ -18,7 +18,7 @@ const session: DemoSessionContextValue['session'] = {
   recordCount: 48,
   mcpAvailable: true
 };
-const initial = { enabled: false, version: 1, trustConfigured: true, adminConfigured: true };
+const initial = { enabled: false, version: 1, trustConfigured: true };
 const container = document.createElement('div');
 let root: ReturnType<typeof createRoot>;
 const click = async (selector: string) => {
@@ -64,57 +64,47 @@ afterEach(async () => {
   container.remove();
 });
 
-async function confirm() {
-  await click(toggle);
-  const input = container.querySelector<HTMLInputElement>('input[type=password]');
-  if (!input) throw new Error('missing admin key field');
-  input.value = 'a'.repeat(40);
-  await click('button[type=submit]');
-  expect(container.querySelector('input[type=password]')).toBeNull();
-}
-
-it('requires admin confirmation and follows the saved site setting on each open', async () => {
+it('saves with one click and reloads the site setting on each open', async () => {
   const fetcher = await open(initial);
   expect(checked()).toBe('false');
   expect(container.textContent).toContain('全站工具调用跳过模型校验');
   await click(toggle);
-  expect(checked()).toBe('false');
-  expect(fetcher).toHaveBeenCalledTimes(1);
-  await click(trigger);
   expect(container.querySelector('input[type=password]')).toBeNull();
-  await click(trigger);
-  await confirm();
+  expect(fetcher).toHaveBeenCalledTimes(2);
   expect(checked()).toBe('true');
   expect(fetcher).toHaveBeenLastCalledWith(
     '/api/v1/settings/mcp-model-proof',
     expect.objectContaining({
       method: 'POST',
       headers: expect.objectContaining({ 'X-Demo-Generation': 'one' }),
-      body: JSON.stringify({ enabled: true, expectedVersion: 1, adminKey: 'a'.repeat(40) })
+      body: JSON.stringify({ enabled: true, expectedVersion: 1 })
     })
   );
-  await confirm();
+  await click(trigger);
+  await click(trigger);
+  expect(checked()).toBe('true');
+  await click(toggle);
   expect(checked()).toBe('false');
+  expect(fetcher.mock.calls.at(-1)?.[1]?.body).toBe(JSON.stringify({ enabled: false, expectedVersion: 2 }));
 });
 
 it('reports missing trust and prevents enabling', async () => {
-  await open({ ...initial, trustConfigured: false, adminConfigured: false });
+  await open({ ...initial, trustConfigured: false });
   expect(container.textContent).toContain('无法开启');
-  expect(container.textContent).toContain('仅可查看');
   expect(container.querySelector<HTMLButtonElement>(toggle)?.disabled).toBe(true);
 });
 
 it('allows disabling when trust is lost and warns that tools are blocked', async () => {
   await open({ ...initial, trustConfigured: false, enabled: true });
   expect(container.textContent).toContain('拒绝所有工具调用');
-  await confirm();
+  await click(toggle);
   expect(checked()).toBe('false');
   expect(container.querySelector<HTMLButtonElement>(toggle)?.disabled).toBe(true);
 });
 
 it('reads back the latest settings on conflict', async () => {
   const fetcher = await open(initial, true);
-  await confirm();
+  await click(toggle);
   expect(fetcher).toHaveBeenCalledTimes(3);
   expect(checked()).toBe('true');
   expect(container.querySelector('[role=alert]')?.textContent).toContain('已变化');

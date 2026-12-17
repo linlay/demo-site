@@ -36,9 +36,8 @@ Node/pnpm 只用于开发和构建。已有前端构建后可直接 `make dev-ba
 | AWCP_MCP_RESET_ENABLED | false | 是否开放重置工具 |
 | AWCP_MCP_MAX_CONCURRENT | 8 | MCP 请求并发上限 |
 | AWCP_MCP_MODEL_PROOF_CONFIG | 空 | 可选的 Hub 公钥、签发方和允许模型对配置文件路径 |
-| AWCP_MCP_MODEL_PROOF_ADMIN_SHA256 | 空 | 独立站点管理密钥的 SHA-256 十六进制摘要，留空只读 |
 
-**开发设置 → MCP 模型校验** 控制全部 `tools/call`，默认关闭。开启前先按 [模型证明接入说明](mcp-model-proof.md) 配好信任文件与管理密钥，并确认 Hub 已签发、调用端已透传证明。开关写入 SQLite，切换后沿用原连接和授权。
+**开发设置 → MCP 模型校验** 控制全部 `tools/call`，默认关闭。开启前先按 [模型证明接入说明](mcp-model-proof.md) 配好信任文件，并确认 Hub 已签发、调用端已透传证明。任何已建立演示会话的访客都能切换全站开关。设置写入 SQLite，切换后沿用原连接和授权。
 
 公网使用 HTTPS、精确的 `AWCP_ALLOWED_ORIGINS`，默认要求自定义密码（至少八位）。纯公开演示站可以显式设置 `AWCP_MCP_PUBLIC_DEMO_LOGIN=true`，同时把用户名和密码均设为 `demo`；连接登录页和 OAuth 授权登录页会显示“用户名 demo，密码 demo”。该模式只接受固定演示凭据，不展示自定义密码。修改账号、密码、issuer 或资源地址后，旧令牌和授权码失效。原有部署 Compose 默认保持 MCP 关闭；启用时设置 `AWCP_MCP_ENABLED=true` 并选择上述登录模式，仍只有 app 一个容器。
 

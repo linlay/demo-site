@@ -100,16 +100,13 @@ func TestModelProofLivePolicy(t *testing.T) {
 		t.Fatal(err)
 	}
 	trust, key := proofFixture(t)
-	admin := strings.Repeat("a", 40)
-	hash := sha256.Sum256([]byte(admin))
 	cfg := config.Config{Origins: []string{"https://app.example"}, MCP: h.Config}
-	cfg.MCP.ProofAdminHash = hash[:]
 	var logs bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&logs, nil))
 	server := handler.New(sessions, cfg, logger)
-	update := func(enabled bool, version int, secret, origin, generation, credential string, status int) {
+	update := func(enabled bool, version int, origin, generation, credential string, status int) {
 		t.Helper()
-		body, _ := json.Marshal(map[string]any{"enabled": enabled, "expectedVersion": version, "adminKey": secret})
+		body, _ := json.Marshal(map[string]any{"enabled": enabled, "expectedVersion": version})
 		req := httptest.NewRequest("POST", "/api/v1/settings/mcp-model-proof", bytes.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Origin", origin)
@@ -117,7 +114,7 @@ func TestModelProofLivePolicy(t *testing.T) {
 		req.AddCookie(&http.Cookie{Name: "awcp_demo", Value: credential})
 		rec := httptest.NewRecorder()
 		server.ServeHTTP(rec, req)
-		if rec.Code != status || strings.Contains(rec.Body.String(), admin) {
+		if rec.Code != status {
 			t.Fatalf("settings status %d, expected %d", rec.Code, status)
 		}
 	}
@@ -126,30 +123,25 @@ func TestModelProofLivePolicy(t *testing.T) {
 		rec := httptest.NewRecorder()
 		server.ServeHTTP(rec, httptest.NewRequest("GET", "/api/v1/settings/mcp-model-proof", nil))
 		var value struct {
-			Enabled, TrustConfigured, AdminConfigured bool
-			Version                                   int
+			Enabled, TrustConfigured bool
+			Version                  int
 		}
-		if rec.Code != 200 || json.Unmarshal(rec.Body.Bytes(), &value) != nil || value.Enabled != enabled || value.TrustConfigured != ready || !value.AdminConfigured || value.Version != version {
+		if rec.Code != 200 || json.Unmarshal(rec.Body.Bytes(), &value) != nil || value.Enabled != enabled || value.TrustConfigured != ready || bytes.Contains(rec.Body.Bytes(), []byte("adminConfigured")) || value.Version != version {
 			t.Fatalf("unexpected settings: %+v", value)
 		}
 	}
 	const origin = "https://app.example"
 	const version = "2026-07-28"
 	check(false, false, 1)
-	update(true, 1, admin, origin, session.Generation, cookie, 409)
+	update(true, 1, origin, session.Generation, cookie, 409)
 	cfg.MCP.ModelProof = trust
-	cfg.MCP.ProofAdminHash = nil
-	server = handler.New(sessions, cfg, logger)
-	update(true, 1, admin, origin, session.Generation, cookie, 403)
-	cfg.MCP.ProofAdminHash = hash[:]
 	server = handler.New(sessions, cfg, logger)
 	check(false, true, 1)
-	update(true, 1, admin, "https://other.example", session.Generation, cookie, 403)
-	update(true, 1, admin, origin, session.Generation, "", 401)
-	update(true, 1, admin, origin, session.Generation, strings.Repeat("f", 64), 401)
-	update(true, 1, admin, origin, "stale", cookie, 409)
-	update(true, 1, "", origin, session.Generation, cookie, 403)
-	update(true, 1, strings.Repeat("b", 40), origin, session.Generation, cookie, 403)
+	update(true, 1, "https://other.example", session.Generation, cookie, 403)
+	update(true, 1, origin, session.Generation, "", 401)
+	update(true, 1, origin, session.Generation, strings.Repeat("f", 64), 401)
+	update(true, 1, origin, "stale", cookie, 409)
+	update(true, 1, origin, "", cookie, 400)
 	invoke := func(tool string, args any, proof, code string) {
 		t.Helper()
 		rec := callWithProof(t, server, version, "full", "tools/call", tool, args, proof)
@@ -169,9 +161,9 @@ func TestModelProofLivePolicy(t *testing.T) {
 	invoke("context_get", empty, "malformed", "")
 	unused := signProof(t, key, "{}", map[string]any{"choice_index": 0})
 	invoke("context_get", empty, unused, "")
-	update(true, 1, admin, origin, session.Generation, cookie, 200)
+	update(true, 1, origin, session.Generation, cookie, 200)
 	invoke("context_get", empty, unused, "")
-	update(false, 1, admin, origin, session.Generation, cookie, 409)
+	update(false, 1, origin, session.Generation, cookie, 409)
 	check(true, true, 2)
 	if rec := call(t, server, version, "", "tools/call", "context_get", empty); rec.Code != 401 {
 		t.Fatal("missing auth challenge")
@@ -245,20 +237,20 @@ func TestModelProofLivePolicy(t *testing.T) {
 	if other["isError"] != true {
 		t.Fatal("proof granted access to another workspace")
 	}
-	update(false, 2, admin, origin, session.Generation, cookie, 200)
+	update(false, 2, origin, session.Generation, cookie, 200)
 	invoke("context_get", empty, "", "")
-	update(true, 3, admin, origin, session.Generation, cookie, 200)
+	update(true, 3, origin, session.Generation, cookie, 200)
 	invoke("context_get", empty, proof, "replayed")
 	check(true, true, 4)
 	cfg.MCP.ModelProof = nil
 	server = handler.New(sessions, cfg, logger)
 	check(true, false, 4)
 	invoke("context_get", empty, "", "unconfigured")
-	update(false, 4, admin, origin, session.Generation, cookie, 200)
+	update(false, 4, origin, session.Generation, cookie, 200)
 	invoke("context_get", empty, "", "")
 	cfg.MCP.ModelProof = trust
 	server = handler.New(sessions, cfg, logger)
-	update(true, 5, admin, origin, session.Generation, cookie, 200)
+	update(true, 5, origin, session.Generation, cookie, 200)
 	if _, err := sessions.Store.DB.Exec("DROP TABLE mcp_model_proof_uses"); err != nil {
 		t.Fatal(err)
 	}
@@ -268,9 +260,6 @@ func TestModelProofLivePolicy(t *testing.T) {
 	}
 	invoke("context_get", empty, "", "unavailable")
 	result(t, call(t, server, version, "full", "tools/list", "", nil))
-	if strings.Contains(logs.String(), admin) {
-		t.Fatal("admin key logged")
-	}
 }
 
 func TestProofAdmissionConcurrentAndPersistent(t *testing.T) {

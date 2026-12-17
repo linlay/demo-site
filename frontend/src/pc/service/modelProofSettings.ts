@@ -7,9 +7,9 @@ export class ModelProofSettingsService {
     return this.validate(await this.api.modelProofSettings());
   }
 
-  async toggle(current: ModelProofSettings, adminKey: string): Promise<ModelProofSettings> {
+  async toggle(current: ModelProofSettings): Promise<ModelProofSettings> {
     try {
-      return this.validate(await this.api.updateModelProofSettings(!current.enabled, current.version, adminKey));
+      return this.validate(await this.api.updateModelProofSettings(!current.enabled, current.version));
     } catch (error) {
       if (error instanceof ApiError) throw error;
       throw new Error('无法保存模型校验设置，请重试。');
@@ -21,7 +21,6 @@ export class ModelProofSettingsService {
       !value ||
       typeof value.enabled !== 'boolean' ||
       typeof value.trustConfigured !== 'boolean' ||
-      typeof value.adminConfigured !== 'boolean' ||
       !Number.isSafeInteger(value.version) ||
       value.version < 1
     ) {
