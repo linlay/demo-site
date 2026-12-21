@@ -10,7 +10,7 @@ pnpm run dev
 
 打开 <http://127.0.0.1:2181/api/v1/mcp/connect>，输入 **demo / demo**，复制页面中的 Access Token。
 
-也可从业务网站总 Header 的 **MCP 连接** 进入：查看并复制服务地址、选择 OAuth 或手动 Token 接入，展开 OAuth 发现地址。登录页在新标签页打开。地址使用会话返回的后端连接配置，不使用前端开发服务器端口；服务未启用或连接信息不可用时会显示对应提示。
+也可从业务网站的 **开发设置 → MCP 连接** 进入，查看并复制服务地址、使用 Desktop、选择 OAuth 或手动 Token 接入、展开 OAuth 发现地址。登录页在新标签页打开。弹窗使用后端配置的地址。服务未启用或连接信息不可用时会显示对应提示。
 
 - MCP URL：`http://127.0.0.1:2181/mcp`
 - 认证：`Authorization: Bearer <Access Token>`
@@ -28,6 +28,8 @@ Node/pnpm 只用于开发和构建。已有前端构建后可直接 `make dev-ba
 
 | 变量 | 本地默认值 | 用途 |
 | --- | --- | --- |
+| DEMO_SITE_DESKTOP_BRAND | cutej | `cutej` 或 `zenmind`，同时切换顶栏办理和 MCP 入口的品牌 |
+| DEMO_SITE_DESKTOP_MCP_ONEID_URL | 空 | 选填。仅用于 Desktop 按地址导入支持 OneID 的 MCP 服务 |
 | AWCP_MCP_ENABLED | true | 开关 |
 | AWCP_MCP_PUBLIC_URL | http://127.0.0.1:2181/mcp | 精确 MCP 地址，issuer 使用同一 origin |
 | AWCP_MCP_USERNAME | demo | 演示账号 |
@@ -42,6 +44,39 @@ Node/pnpm 只用于开发和构建。已有前端构建后可直接 `make dev-ba
 公网使用 HTTPS、精确的 `AWCP_ALLOWED_ORIGINS`，默认要求自定义密码（至少八位）。纯公开演示站可以显式设置 `AWCP_MCP_PUBLIC_DEMO_LOGIN=true`，同时把用户名和密码均设为 `demo`；连接登录页和 OAuth 授权登录页会显示“用户名 demo，密码 demo”。该模式只接受固定演示凭据，不展示自定义密码。修改账号、密码、issuer 或资源地址后，旧令牌和授权码失效。原有部署 Compose 默认保持 MCP 关闭；启用时设置 `AWCP_MCP_ENABLED=true` 并选择上述登录模式，仍只有 app 一个容器。
 
 内网 UAT 使用 [Transit Hub 信任文件示例](../deploy/model-proof.intranet-uat.example.json)。Hub 签发时应使用 `iss=transit-hub` 和 `kid=our-llm`。仅允许 `our-llm` 下的 `deepseek-v4.1-flash`、`glm-5.3`、`glm-5.3-flash`。部署时将示例和由 Hub 提供的 `hub-public.pem` 放在同一目录，按 [部署说明](mcp-model-proof.md#协议与部署) 设置路径。重启后加载白名单，SQLite 中的站点开关状态保持不变。
+
+## Desktop 连接
+
+默认品牌为 CuteJ。要切换到 ZenMind，在 Go 进程或 Compose 环境中设置 `DEMO_SITE_DESKTOP_BRAND=zenmind`，重启服务或重建容器后刷新页面。两种品牌共用同一套链接参数。
+
+### 内置 OAuth 服务
+
+保留 `DEMO_SITE_DESKTOP_MCP_ONEID_URL` 为空。在 **开发设置 → MCP 连接** 中点击「用 CuteJ 连接」，在 Desktop 核对服务地址和授权方式，确认后按提示登录。独立登录页 `/api/v1/mcp/connect` 也提供相同入口。链接中的第一个参数是经过百分号编码的完整 `AWCP_MCP_PUBLIC_URL`，没有参数名。使用 HTTPS，只有本机 OAuth 允许通过 HTTP 访问 `localhost`、`127.0.0.1` 或 `[::1]`。
+
+勾选「请求模型证明」后，生成的链接如下。
+
+```text
+cutej://use/mcp?https%3A%2F%2Fdemo.example%2Fmcp&authMode=mcp&modelProof=true
+```
+
+链接的 `modelProof=true` 会预选 Desktop 连接器的 `requestModelProof`。勾选此项不会改变全站校验策略。全站开启 [MCP 模型校验](mcp-model-proof.md) 时，弹窗自动勾选并锁定该选项，独立登录页也会带上它。此时请在 Desktop 保持开启，并使用能提供受信任证明的模型服务，否则工具调用会被拒绝。关闭全站校验时，默认链接省略此参数。
+
+Desktop 和 agent-platform 需同时支持多种认证方式及模型证明参数。旧客户端可用「复制地址」，在 Desktop 的「导入连接器 → MCP 地址」中粘贴地址并选择「MCP 标准授权（OAuth）」。若站点要求证明，请同时开启连接器的模型证明选项。令牌、密码和证明内容均不得写入链接。
+
+### 已接入 OneID 的服务
+
+仅当网关已能验证 Desktop 的 OneID 凭据并转接到演示服务时，才配置该网关的公开 MCP 地址。例如在 Go 进程环境或 Compose 的 `.env` 中设置以下两项，重启 Go 服务或重建容器后刷新页面。
+
+```dotenv
+DEMO_SITE_DESKTOP_BRAND=cutej
+DEMO_SITE_DESKTOP_MCP_ONEID_URL=https://gateway.example/team/mcp
+```
+
+示例会生成 `cutej://use/mcp?https%3A%2F%2Fgateway.example%2Fteam%2Fmcp&authMode=oneid`。请求模型证明时同样会追加 `&modelProof=true`。首次连接时请在桌面端核对网关地址。
+
+地址必须使用 HTTPS 默认端口，不含用户名、密码、查询参数或片段。地址会公开给访客。此配置仅改变 Desktop 入口，保留 `AWCP_MCP_PUBLIC_URL`、OAuth 发现和 Token 签发行为。demo-site 内置的 `/mcp` 只接受本站签发的令牌，直接填入该地址无法获得 OneID 授权。
+
+Desktop 还支持 `authMode=token`（在本机输入 Bearer Token）与 `authMode=none`（服务无需认证），均要求 HTTPS。demo-site 的品牌入口只生成标准 OAuth 或已配置网关的 OneID 链接，手动 Token 入口保持可用。
 
 ## 标准 OAuth 客户端
 

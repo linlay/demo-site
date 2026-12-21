@@ -63,6 +63,9 @@ func TestDemoLoginRevocationAndCSRF(t *testing.T) {
 	}
 	page := httptest.NewRecorder()
 	p.Index(page, request("GET", "/api/v1/mcp/connect", nil, nil))
+	if !strings.Contains(page.Body.String(), `href="cutej://use/mcp?https%3A%2F%2Fapp.example%2Fmcp&amp;authMode=mcp">用 CuteJ 连接`) {
+		t.Fatal("default login page must offer the Desktop OAuth import")
+	}
 	revoke := httptest.NewRecorder()
 	p.Disconnect(revoke, request("POST", "/api/v1/mcp/connect/disconnect", url.Values{"nonce": {nonce(t, page)}}, page.Result().Cookies()[0]))
 	if revoke.Code != 403 {
@@ -93,6 +96,21 @@ func TestDemoLoginRevocationAndCSRF(t *testing.T) {
 	p.Start(rec, request("POST", "/api/v1/mcp/connect/start", url.Values{"nonce": {nonce(t, page)}, "username": {"user-a"}, "password": {"wrong"}}, page.Result().Cookies()[0]))
 	if rec.Code != 401 {
 		t.Fatal("wrong password accepted")
+	}
+}
+
+func TestDesktopLinkReadsLiveProofPolicy(t *testing.T) {
+	h, s, _ := setup(t)
+	p := mcpserver.NewPortal(h)
+	for _, enabled := range []bool{false, true, false} {
+		if _, err := s.Store.DB.Exec("UPDATE mcp_model_proof_settings SET enabled=? WHERE id=1", enabled); err != nil {
+			t.Fatal(err)
+		}
+		page := httptest.NewRecorder()
+		p.Index(page, request("GET", "/api/v1/mcp/connect", nil, nil))
+		if !strings.Contains(page.Body.String(), "authMode=mcp") || strings.Contains(page.Body.String(), "&amp;modelProof=true") != enabled {
+			t.Fatalf("link does not reflect proof policy %v", enabled)
+		}
 	}
 }
 func register(t *testing.T, h *mcpserver.Handler) string {

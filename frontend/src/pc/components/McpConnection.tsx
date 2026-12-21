@@ -1,10 +1,65 @@
 import { ApiOutlined, CopyOutlined, ExportOutlined } from '@ant-design/icons';
-import { Button, Modal } from 'antd';
-import { useRef, useState } from 'react';
+import { Button, Checkbox, Modal } from 'antd';
+import { useEffect, useRef, useState } from 'react';
 import { usePreferences } from '../../common/preferences/context';
 import { useDemoSession } from '../hooks/useDemoSession';
-import { getMcpConnection } from '../service/mcpConnection';
+import { getDesktopMcpLink, getMcpConnection } from '../service/mcpConnection';
+import { ModelProofSettingsService } from '../service/modelProofSettings';
 import styles from './McpConnection.module.css';
+
+function DesktopConnection() {
+  const { t } = usePreferences();
+  const demo = useDemoSession();
+  const api = demo?.api;
+  const [required, setRequired] = useState<boolean | null>();
+  const [requested, setRequested] = useState(false);
+  useEffect(() => {
+    if (!api) return;
+    let active = true;
+    new ModelProofSettingsService(api).load().then(
+      (settings) => {
+        if (active) setRequired(settings.enabled);
+      },
+      () => {
+        if (active) setRequired(null);
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, [api]);
+
+  const proof = required || requested;
+  const desktop = getDesktopMcpLink(demo?.session, proof);
+  if (!desktop) return null;
+  if (required === undefined) return <span className={styles.hint}>{t('正在读取模型校验设置…')}</span>;
+  if (required === null) return <span role="alert">{t('无法读取模型校验设置，请重试。')}</span>;
+
+  return (
+    <div className={styles.desktopRow}>
+      <Button
+        href={desktop.href}
+        icon={<img src={desktop.brand.icon} width={20} height={20} alt="" />}
+        aria-describedby="mcp-desktop-hint"
+      >
+        {t('用 {brand} 连接').replace('{brand}', desktop.brand.name)}
+      </Button>
+      <Checkbox checked={proof} disabled={required} onChange={(event) => setRequested(event.target.checked)}>
+        {t('请求模型证明')}
+      </Checkbox>
+      <span className={styles.hint} id="mcp-desktop-hint">
+        {desktop.oneIdUrl ? (
+          <>
+            {t('在桌面端确认 OneID 连接地址')} <bdi>{desktop.oneIdUrl}</bdi>
+          </>
+        ) : (
+          t('在桌面端确认地址后完成 OAuth 授权。')
+        )}
+        {required && <> {t('本站要求模型证明。')}</>}
+      </span>
+    </div>
+  );
+}
 
 export function McpConnection({ onOpen, afterClose }: { onOpen?(): void; afterClose?(): void } = {}) {
   const { t } = usePreferences();
@@ -40,7 +95,15 @@ export function McpConnection({ onOpen, afterClose }: { onOpen?(): void; afterCl
       >
         <ApiOutlined aria-hidden="true" /> {t('MCP 连接')}
       </button>
-      <Modal title={t('MCP 连接')} open={open} onCancel={() => setOpen(false)} afterClose={afterClose} footer={null} centered width={640}>
+      <Modal
+        title={t('MCP 连接')}
+        open={open}
+        onCancel={() => setOpen(false)}
+        afterClose={afterClose}
+        footer={null}
+        centered
+        width={640}
+      >
         {connection ? (
           <div className={styles.content}>
             <div>
@@ -63,6 +126,7 @@ export function McpConnection({ onOpen, afterClose }: { onOpen?(): void; afterCl
               <div role="status" className={styles.copyStatus}>
                 {t(copyStatus)}
               </div>
+              {open && <DesktopConnection />}
             </div>
             <section className={styles.method} aria-labelledby="mcp-oauth-title">
               <h3 id="mcp-oauth-title">{t('方式一：OAuth 授权')}</h3>

@@ -17,6 +17,7 @@ import (
 
 	"demo-site/backend/internal/config"
 	"demo-site/backend/internal/handler"
+	"demo-site/backend/internal/model"
 	"demo-site/backend/internal/repository"
 	"demo-site/backend/internal/service"
 )
@@ -30,6 +31,8 @@ func TestMCPBrowserAuthorizationOriginAndReferrerPolicy(t *testing.T) {
 	}
 	defer store.DB.Close()
 	c := config.Config{Origins: []string{base}, SecureCookie: true, MCP: config.MCP{Enabled: true, PublicURL: base + "/mcp", Issuer: base, Username: "demo", Password: "demo", PublicDemoLogin: true}}
+	c.DesktopBrand = "zenmind"
+	c.MCP.DesktopOneIDURL = "https://gateway.example/team/mcp"
 	h := handler.New(&service.Sessions{Store: store, Profile: "acceptance"}, c, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	call := func(method, path, body, contentType, origin, fetchSite string, cookie *http.Cookie) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, base+path, strings.NewReader(body))
@@ -43,7 +46,16 @@ func TestMCPBrowserAuthorizationOriginAndReferrerPolicy(t *testing.T) {
 		h.ServeHTTP(response, r)
 		return response
 	}
+	session := call("GET", "/api/v1/session", "", "", "", "none", nil)
+	var view model.Session
+	if json.Unmarshal(session.Body.Bytes(), &view) != nil || view.DesktopBrand != "zenmind" ||
+		view.DesktopMCPOneIDURL != c.MCP.DesktopOneIDURL || view.MCPConnectURL != c.MCP.ConnectURL() {
+		t.Fatal("session must distinguish the Desktop endpoint from the embedded OAuth portal")
+	}
 	manual := call("GET", "/api/v1/mcp/connect", "", "", "", "none", nil)
+	if !strings.Contains(manual.Body.String(), `href="zenmind://use/mcp?https%3A%2F%2Fgateway.example%2Fteam%2Fmcp&amp;authMode=oneid">用 ZenMind 连接`) {
+		t.Fatal("manual login page missing branded OneID link")
+	}
 	if manual.Code != 200 || manual.Header().Get("Referrer-Policy") != "same-origin" {
 		t.Fatal("manual login page must preserve the form POST origin")
 	}
@@ -61,6 +73,9 @@ func TestMCPBrowserAuthorizationOriginAndReferrerPolicy(t *testing.T) {
 	sum := sha256.Sum256([]byte(verifier))
 	query := url.Values{"client_id": {client.ID}, "response_type": {"code"}, "redirect_uri": {redirect}, "resource": {c.MCP.PublicURL}, "scope": {"context:read"}, "code_challenge": {base64.RawURLEncoding.EncodeToString(sum[:])}, "code_challenge_method": {"S256"}, "state": {"browser-state"}}
 	page := call("GET", "/api/v1/mcp/oauth/authorize?"+query.Encode(), "", "", "https://desktop.example", "cross-site", nil)
+	if strings.Contains(page.Body.String(), "zenmind://") {
+		t.Fatal("OAuth consent must not offer another Desktop connection")
+	}
 	if page.Code != 200 || page.Header().Get("Referrer-Policy") != "same-origin" {
 		t.Fatalf("external OAuth navigation: %d, policy %q", page.Code, page.Header().Get("Referrer-Policy"))
 	}

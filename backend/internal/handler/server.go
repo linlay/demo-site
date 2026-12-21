@@ -47,6 +47,7 @@ func New(sessions *service.Sessions, c config.Config, logger *slog.Logger) http.
 		mux.HandleFunc("POST /api/v1/settings/mcp-model-proof", s.updateModelProofSettings)
 		mcpHandler := mcpserver.New(c.MCP, c.Origins, sessions, logger)
 		portal := mcpserver.NewPortal(mcpHandler)
+		portal.DesktopBrand = c.DesktopBrand
 		mux.Handle("/mcp", mcpHandler)
 		mux.HandleFunc("/.well-known/oauth-protected-resource", mcpHandler.Metadata)
 		mux.HandleFunc("/.well-known/oauth-protected-resource/mcp", mcpHandler.Metadata)
@@ -126,6 +127,7 @@ func (s *Server) respondSession(w http.ResponseWriter, view model.Session) {
 	view.MCPAvailable = s.Config.MCP.Enabled
 	if s.Config.MCP.Enabled {
 		view.MCPConnectURL = s.Config.MCP.ConnectURL()
+		view.DesktopMCPOneIDURL = s.Config.MCP.DesktopOneIDURL
 	}
 	respond(w, 200, view)
 }

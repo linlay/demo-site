@@ -20,6 +20,9 @@ type Config struct {
 	MCP          MCP
 }
 
+// Desktop brand IDs are also the registered protocol schemes.
+var desktopNames = map[string]string{"cutej": "CuteJ", "zenmind": "ZenMind"}
+
 // Load uses process environment over code defaults. .env is an operator input, not auto-loaded.
 func Load() (Config, error) {
 	c := Config{
@@ -29,7 +32,7 @@ func Load() (Config, error) {
 		Profile:      value("AWCP_DATA_PROFILE", "acceptance"),
 		DesktopBrand: value("DEMO_SITE_DESKTOP_BRAND", "cutej"),
 	}
-	if c.DesktopBrand != "cutej" && c.DesktopBrand != "zenmind" {
+	if _, ok := desktopNames[c.DesktopBrand]; !ok {
 		return c, fmt.Errorf("DEMO_SITE_DESKTOP_BRAND must be cutej or zenmind")
 	}
 	var err error
@@ -57,7 +60,7 @@ func Load() (Config, error) {
 	}
 	c.StaticDir, err = filepath.Abs(c.StaticDir)
 	if err == nil {
-		c.MCP, err = loadMCP(c.Origins)
+		c.MCP, err = loadMCP(c.Origins, c.DesktopBrand)
 	}
 	return c, err
 }

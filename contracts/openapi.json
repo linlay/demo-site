@@ -3282,6 +3282,15 @@
             "type": "string",
             "format": "uri"
           },
+          "desktopBrand": {
+            "type": "string",
+            "enum": ["cutej", "zenmind"]
+          },
+          "desktopMcpOneIdUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Optional HTTPS MCP endpoint that accepts Desktop OneID. If absent, Desktop imports the public MCP endpoint using standard OAuth."
+          },
           "revision": {
             "type": "integer",
             "minimum": 0,

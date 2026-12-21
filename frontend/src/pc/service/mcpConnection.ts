@@ -1,4 +1,27 @@
 import type { DemoSession } from '@app/api';
+import { getDesktopBrand } from './desktopBrand';
+
+export function getDesktopMcpLink(
+  session: Pick<DemoSession, 'desktopBrand' | 'desktopMcpOneIdUrl' | 'mcpAvailable' | 'mcpConnectUrl'> | undefined,
+  modelProof = false
+) {
+  const brand = getDesktopBrand(session?.desktopBrand);
+  const oneIdUrl = session?.desktopMcpOneIdUrl;
+  const target = oneIdUrl ?? getMcpConnection(session)?.serverUrl;
+  if (!target || /[\s\\?#]/.test(target) || !/^https?:\/\/[^/@?#]+(\/|$)/i.test(target)) return null;
+  try {
+    const url = new URL(target);
+    if (url.username || url.password || url.href.length > 8192) return null;
+    if (oneIdUrl && (url.protocol !== 'https:' || url.port)) return null;
+    if (url.protocol === 'http:' && !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) return null;
+    // Desktop expects an unnamed, percent-encoded first parameter.
+    const mode = oneIdUrl ? 'oneid' : 'mcp';
+    const href = `${brand.scheme}://use/mcp?${encodeURIComponent(target)}&authMode=${mode}${modelProof ? '&modelProof=true' : ''}`;
+    return href.length <= 16384 ? { brand, href, oneIdUrl } : null;
+  } catch {
+    return null;
+  }
+}
 
 export function getMcpConnection(session: Pick<DemoSession, 'mcpAvailable' | 'mcpConnectUrl'> | undefined) {
   if (!session?.mcpAvailable || !session.mcpConnectUrl) return null;

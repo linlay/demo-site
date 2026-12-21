@@ -1,6 +1,35 @@
 package config
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
+
+func TestDesktopOneIDEndpointIsExplicit(t *testing.T) {
+	t.Setenv("AWCP_MCP_ENABLED", "true")
+	t.Setenv("AWCP_MCP_PUBLIC_URL", "https://app.example/mcp")
+	t.Setenv("AWCP_MCP_PUBLIC_DEMO_LOGIN", "false")
+	t.Setenv("AWCP_MCP_PASSWORD", "demo-test-password")
+	t.Setenv("AWCP_ALLOWED_ORIGINS", "https://app.example")
+	const key = "DEMO_SITE_DESKTOP_MCP_ONEID_URL"
+	for _, raw := range []string{"", "https://gateway.example/team/mcp", "https://gateway.example:443/mcp"} {
+		t.Setenv(key, raw)
+		c, err := Load()
+		if err != nil || c.MCP.DesktopOneIDURL != raw || c.MCP.PublicURL != "https://app.example/mcp" {
+			t.Fatalf("endpoint %q: got %q, %v", raw, c.MCP.DesktopOneIDURL, err)
+		}
+	}
+	for _, raw := range []string{
+		"http://127.0.0.1/mcp", "https://app.example:8443/mcp", "https://user:pass@app.example/mcp",
+		"https://app.example/mcp?token=secret", "https://app.example/mcp#fragment", "https://:443/mcp",
+		"cutej://use/mcp", "https://app.example/" + strings.Repeat("a", 8192),
+	} {
+		t.Setenv(key, raw)
+		if _, err := Load(); err == nil || !strings.Contains(err.Error(), key) || strings.Contains(err.Error(), raw) {
+			t.Fatal("invalid Desktop endpoint should fail without echoing the URL")
+		}
+	}
+}
 
 func TestMCPDemoConfig(t *testing.T) {
 	t.Setenv("AWCP_MCP_PUBLIC_DEMO_LOGIN", "false")

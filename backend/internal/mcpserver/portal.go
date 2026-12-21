@@ -20,11 +20,15 @@ type browserFlow struct {
 	State, ClientName string
 }
 type Portal struct {
-	MCP   *Handler
-	mu    sync.Mutex
-	flows map[string]browserFlow
+	MCP          *Handler
+	DesktopBrand string
+	mu           sync.Mutex
+	flows        map[string]browserFlow
 }
 type portalView struct {
+	DesktopName, DesktopOneIDURL                                                            string
+	DesktopLink                                                                             template.URL
+	DesktopModelProof                                                                       bool
 	MCPURL, Action, Nonce, Token, Expires, Message, Workspace, ClientName, Redirect, Scopes string
 	CanReset, OAuth, PublicDemoLogin                                                        bool
 	CSS                                                                                     template.CSS
@@ -39,6 +43,7 @@ var portalTemplate = template.Must(template.New("portal").Parse(`<!doctype html>
 <body><main><h1>MCP 连接</h1><p>演示账号登录后获取 Access Token，用于验证 MCP 连接与工具调用。</p>
 {{if .Message}}<p role="status">{{.Message}}</p>{{end}}
 <p><label>MCP 地址 <input readonly value="{{.MCPURL}}"></label></p>
+{{if .DesktopLink}}<p><a href="{{.DesktopLink}}">用 {{.DesktopName}} 连接</a> · {{if .DesktopOneIDURL}}在桌面端确认 OneID 连接地址 {{.DesktopOneIDURL}}{{else}}在桌面端确认服务地址后，按提示完成 OAuth 授权。{{end}}{{if .DesktopModelProof}} 此服务要求工具调用携带模型证明。{{end}}</p>{{end}}
 {{if .Token}}<h2>Access Token</h2><p>复制到客户端的 Bearer Token 配置。令牌只在此页展示。</p>
 <textarea readonly aria-label="Access Token" rows="3" spellcheck="false">{{.Token}}</textarea><p>到期时间：{{.Expires}}</p><p>演示空间：{{.Workspace}}</p>
 {{else if .Nonce}}
@@ -140,6 +145,12 @@ func (p *Portal) index(w http.ResponseWriter, r *http.Request, f browserFlow) {
 		v.ClientName = f.ClientName
 		v.Redirect = f.Grant.RedirectURI
 		v.Scopes = f.Grant.Scope
+	} else if settings, err := p.MCP.Sessions.Store.ModelProofSettings(r.Context()); err == nil {
+		name, link := p.MCP.Config.DesktopLink(p.DesktopBrand, settings.Enabled)
+		v.DesktopName = name
+		v.DesktopModelProof = settings.Enabled
+		v.DesktopOneIDURL = p.MCP.Config.DesktopOneIDURL
+		v.DesktopLink = template.URL(link) // DesktopLink allowlists the scheme and escapes the address.
 	}
 	p.page(w, 200, v)
 }

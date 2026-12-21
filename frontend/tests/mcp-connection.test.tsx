@@ -3,8 +3,9 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { DemoSessionContext, type DemoSessionContextValue } from '../src/app/demoSessionContext';
+import { DesktopChatLink } from '../src/pc/components/DesktopChatLink';
 import { McpConnection } from '../src/pc/components/McpConnection';
-import { getMcpConnection } from '../src/pc/service/mcpConnection';
+import { getDesktopMcpLink, getMcpConnection } from '../src/pc/service/mcpConnection';
 
 const context: DemoSessionContextValue = {
   session: {
@@ -30,6 +31,7 @@ let root: ReturnType<typeof createRoot> | undefined;
 const getComputedStyle = window.getComputedStyle.bind(window);
 
 beforeEach(() => {
+  vi.spyOn(context.api, 'modelProofSettings').mockResolvedValue({ enabled: false, trustConfigured: true, version: 1 });
   // jsdom does not implement pseudo-element styles used by the modal's scrollbar measurement.
   vi.spyOn(window, 'getComputedStyle').mockImplementation((element) => getComputedStyle(element));
 });
@@ -48,6 +50,7 @@ async function openConnection(value: DemoSessionContextValue | null = context) {
   await act(async () =>
     root?.render(
       <DemoSessionContext.Provider value={value}>
+        <DesktopChatLink pageUrl="https://demo.example/scenes/O08" />
         <McpConnection />
       </DemoSessionContext.Provider>
     )
@@ -73,6 +76,81 @@ it('uses the configured backend origin for the MCP and OAuth discovery addresses
   }
   expect(getMcpConnection({ ...context.session, mcpAvailable: false })).toBeNull();
   expect(getMcpConnection(undefined)).toBeNull();
+});
+
+it('imports the OAuth service directly and can request proof without changing site policy', async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal('navigator', { clipboard: { writeText } });
+  await openConnection();
+  const link = document.querySelector<HTMLAnchorElement>('[role="dialog"] a[href^="cutej:"]');
+  const href = 'cutej://use/mcp?https%3A%2F%2Fdemo.example%3A8443%2Fmcp&authMode=mcp';
+  expect(link?.getAttribute('href')).toBe(href);
+  expect(link?.textContent).toBe('用 CuteJ 连接');
+  const toggle = document.querySelector<HTMLInputElement>('[role="dialog"] input[type="checkbox"]');
+  await act(async () => toggle?.click());
+  expect(link?.getAttribute('href')).toBe(href + '&modelProof=true');
+  await act(async () => toggle?.click());
+  expect(link?.getAttribute('href')).toBe(href);
+  link?.addEventListener('click', (event) => event.preventDefault());
+  await act(async () => link?.click());
+  expect(writeText).not.toHaveBeenCalled();
+});
+
+it('includes proof for a site requiring verification, including local OAuth', async () => {
+  vi.mocked(context.api.modelProofSettings).mockResolvedValue({ enabled: true, version: 2, trustConfigured: true });
+  const mcpConnectUrl = 'http://127.0.0.1:2181/api/v1/mcp/connect';
+  await openConnection({ ...context, session: { ...context.session, mcpConnectUrl } });
+  const dialog = document.querySelector('[role="dialog"]');
+  expect(dialog?.querySelector('a[href^="cutej:"]')?.getAttribute('href')).toBe(
+    'cutej://use/mcp?http%3A%2F%2F127.0.0.1%3A2181%2Fmcp&authMode=mcp&modelProof=true'
+  );
+  const toggle = dialog?.querySelector<HTMLInputElement>('input[type="checkbox"]');
+  expect(toggle?.checked).toBe(true);
+  expect(toggle?.disabled).toBe(true);
+});
+
+it('keeps manual access without guessing whether a proof is required when the lookup fails', async () => {
+  vi.mocked(context.api.modelProofSettings).mockRejectedValue(new Error('offline'));
+  await openConnection();
+  const dialog = document.querySelector('[role="dialog"]');
+  expect(dialog?.querySelector('a[href^="cutej:"]')).toBeNull();
+  expect(dialog?.querySelector('[role="alert"]')?.textContent).toContain('无法读取模型校验设置');
+  expect(dialog?.querySelector('#mcp-server-url')).not.toBeNull();
+});
+
+it.each([
+  ['cutej', 'CuteJ'],
+  ['zenmind', 'ZenMind']
+] as const)('uses the same %s brand for chat and the configured OneID link', async (desktopBrand, name) => {
+  const writeText = vi.fn();
+  vi.stubGlobal('navigator', { clipboard: { writeText } });
+  const desktopMcpOneIdUrl = 'https://gateway.example/team/mcp';
+  await openConnection({ ...context, session: { ...context.session, desktopBrand, desktopMcpOneIdUrl } });
+  const chat = container.querySelector(`a[href^="${desktopBrand}://chat?"]`);
+  const link = document.querySelector<HTMLAnchorElement>('[role="dialog"] a[href*="://use/mcp?"]');
+  expect(link?.textContent).toBe(`用 ${name} 连接`);
+  expect(link?.getAttribute('href')).toBe(
+    `${desktopBrand}://use/mcp?https%3A%2F%2Fgateway.example%2Fteam%2Fmcp&authMode=oneid`
+  );
+  expect(link?.querySelector('img')?.src).toBe(chat?.querySelector('img')?.src);
+  expect(document.getElementById('mcp-desktop-hint')?.textContent).toContain(desktopMcpOneIdUrl);
+  expect(document.querySelector<HTMLInputElement>('#mcp-server-url')?.value).toBe('https://demo.example:8443/mcp');
+  link?.addEventListener('click', (event) => event.preventDefault());
+  await act(async () => link?.click());
+  expect(writeText).not.toHaveBeenCalled();
+});
+
+it('rejects unsafe OneID addresses and non-local HTTP OAuth', () => {
+  for (const desktopMcpOneIdUrl of [
+    'http://localhost/mcp',
+    'https://demo.example:8443/mcp',
+    'https://user:pass@demo.example/mcp',
+    'https://demo.example/mcp?token=secret',
+    'https://demo.example/mcp#fragment'
+  ]) {
+    expect(getDesktopMcpLink({ ...context.session, desktopBrand: 'zenmind', desktopMcpOneIdUrl })).toBeNull();
+  }
+  expect(getDesktopMcpLink({ mcpAvailable: true, mcpConnectUrl: 'http://demo.example/api/v1/mcp/connect' })).toBeNull();
 });
 
 it('shows both connection methods, opens login separately, and copies only the server URL', async () => {
@@ -116,6 +194,7 @@ it.each([null, { ...context, session: { ...context.session, mcpAvailable: false 
     await openConnection(value);
     const dialog = document.querySelector('[role="dialog"]');
     expect(dialog?.querySelector('input')).toBeNull();
+    expect(dialog?.querySelector('a')).toBeNull();
     expect(dialog?.textContent).toContain(value ? '当前服务未启用 MCP。' : '暂时无法获取 MCP 连接信息');
   }
 );

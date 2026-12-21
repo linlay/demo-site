@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"demo-site/backend/internal/modelproof"
 )
@@ -13,6 +14,7 @@ import (
 type MCP struct {
 	Enabled            bool
 	PublicURL, Issuer  string
+	DesktopOneIDURL    string
 	Username, Password string
 	EnableReset        bool
 	PublicDemoLogin    bool
@@ -25,7 +27,24 @@ func (c MCP) MetadataURL() string      { return c.BaseURL() + "/.well-known/oaut
 func (c MCP) ConnectURL() string       { return c.BaseURL() + "/api/v1/mcp/connect" }
 func (c MCP) AuthorizationURL() string { return c.BaseURL() + "/api/v1/mcp/oauth/authorize" }
 func (c MCP) TokenURL() string         { return c.BaseURL() + "/oauth/token" }
-func loadMCP(origins []string) (MCP, error) {
+
+// DesktopLink only uses registered schemes. The address parameter is unnamed.
+func (c MCP) DesktopLink(brand string, modelProof bool) (name, href string) {
+	if _, ok := desktopNames[brand]; !ok {
+		brand = "cutej"
+	}
+	target, mode := c.PublicURL, "mcp"
+	if c.DesktopOneIDURL != "" {
+		target, mode = c.DesktopOneIDURL, "oneid"
+	}
+	href = brand + "://use/mcp?" + url.QueryEscape(target) + "&authMode=" + mode
+	if modelProof {
+		href += "&modelProof=true"
+	}
+	return desktopNames[brand], href
+}
+
+func loadMCP(origins []string, desktopBrand string) (MCP, error) {
 	c := MCP{PublicURL: value("AWCP_MCP_PUBLIC_URL", "http://127.0.0.1:2181/mcp"), Username: value("AWCP_MCP_USERNAME", "demo"), Password: value("AWCP_MCP_PASSWORD", "demo")}
 	var err error
 	if c.Enabled, err = strconv.ParseBool(value("AWCP_MCP_ENABLED", "true")); err != nil {
@@ -33,6 +52,17 @@ func loadMCP(origins []string) (MCP, error) {
 	}
 	if !c.Enabled {
 		return c, nil
+	}
+	// OneID must be explicitly configured. The embedded service uses MCP OAuth.
+	c.DesktopOneIDURL = value("DEMO_SITE_DESKTOP_MCP_ONEID_URL", "")
+	if raw := c.DesktopOneIDURL; raw != "" {
+		u, err := trustedURL(raw)
+		_, link := c.DesktopLink(desktopBrand, true)
+		if err != nil || u.Scheme != "https" || u.Hostname() == "" || strings.HasSuffix(u.Host, ":") ||
+			(u.Port() != "" && u.Port() != "443") || strings.ContainsAny(raw, "?#") || strings.Contains(u.Path, "\\") ||
+			strings.IndexFunc(u.Path, unicode.IsControl) >= 0 || len(raw) > 8192 || len(link) > 16384 {
+			return c, fmt.Errorf("DEMO_SITE_DESKTOP_MCP_ONEID_URL must be an HTTPS endpoint on port 443 without credentials, query or fragment")
+		}
 	}
 	if path := value("AWCP_MCP_MODEL_PROOF_CONFIG", ""); path != "" {
 		c.ModelProof, err = modelproof.Load(path)

@@ -49,3 +49,21 @@
 ## 边界
 
 线上未部署。没有声称企业级 OAuth 认证、全量业务后端迁移或全部第三方客户端验收。本次只交付小型安装、登录和 MCP 调用验证 demo。
+
+## Desktop 品牌入口（2026-12-21）
+
+### 实施
+
+开发设置的 MCP 弹窗与独立登录页沿用 `DEMO_SITE_DESKTOP_BRAND`。默认通过 `authMode=mcp` 直接导入公开地址并使用 OAuth。可选的 `DEMO_SITE_DESKTOP_MCP_ONEID_URL` 只控制已接入 OneID 的地址导入。用户仍可单独复制服务地址。OAuth 确认页和令牌结果页不显示唤起链接。配置示例见 [Desktop 连接](mcp-deployment.md#desktop-连接)。
+
+用户可在弹窗中勾选「请求模型证明」。全站要求校验时，弹窗和独立登录页均自动追加 `modelProof=true`。Desktop 把有效选项作为 `requestModelProof` 传给 agent-platform。连接器按地址、认证方式和证明选项匹配，预览不安装。站点全局开关和签发方信任配置保持独立。
+
+### 本机验证
+
+- Go 全量测试和构建、前端 90 个文件的 266 项测试、TypeScript、ESLint、生产构建、协议和计划检查通过。Webpack 提示主包为 901 KiB。Compose 配置解析确认品牌和 OneID 地址均传入服务。
+- 用临时 SQLite 和 Chromium 验证 CuteJ 的 OAuth、ZenMind 的 OneID 链接与全站校验开关。覆盖中英文、明暗主题、1340 和 390 像素宽度。弹窗默认链接与独立登录页一致，Desktop 解析器识别两种品牌及证明选项。
+- 使用编译后的 Desktop 解析器和 IPC 处理函数，对接本地 agent-platform 测试服务。两种品牌、四种认证方式与模型证明开关共 16 种组合均通过预览、安装和重复导入检查。测试未向示例地址发送凭据。
+- 本机联调用 Chromium 读取弹窗链接，调用编译后的 Desktop 解析器和 IPC 处理函数，通过回环 HTTP 向 agent-platform 预览、导入及复用连接器。Platform 完成 OAuth 注册、PKCE、授权回调，发现 11 个工具并调用 `context_get`。启用校验后，缺失证明和重放证明均被拒绝，临时密钥签发的有效测试证明通过。
+- `scripts/mcpDemoSmoke.mjs` 通过登录、11 个工具发现、只读历史查询、OAuth 注册、授权、PKCE、资源绑定、撤销和授权码重放拒绝检查。
+- 配套仓库的 MCP 定向测试通过。Desktop 全仓国际化检查仍报告 `work-panel-device.ts` 中 5 处已有的中文品牌名。Platform 的 `internal/server` 全包测试两次均有一项 `TestQuerySerialToolBudgetPersistsAllSiblingsAndAllowsNextRun` 返回 409，改动前的代码可复现，改动后单独运行该测试 20 次全部通过。
+- 未唤起已安装的系统客户端，未联调真实 OneID 网关或线上模型签发服务，未部署到远端。新版地址入口需要配套的 Desktop 与 agent-platform。
