@@ -41,6 +41,8 @@ Node/pnpm 只用于开发和构建。已有前端构建后可直接 `make dev-ba
 
 公网使用 HTTPS、精确的 `AWCP_ALLOWED_ORIGINS`，默认要求自定义密码（至少八位）。纯公开演示站可以显式设置 `AWCP_MCP_PUBLIC_DEMO_LOGIN=true`，同时把用户名和密码均设为 `demo`；连接登录页和 OAuth 授权登录页会显示“用户名 demo，密码 demo”。该模式只接受固定演示凭据，不展示自定义密码。修改账号、密码、issuer 或资源地址后，旧令牌和授权码失效。原有部署 Compose 默认保持 MCP 关闭；启用时设置 `AWCP_MCP_ENABLED=true` 并选择上述登录模式，仍只有 app 一个容器。
 
+内网 UAT 使用 [Transit Hub 信任文件示例](../deploy/model-proof.intranet-uat.example.json)。Hub 签发时应使用 `iss=transit-hub` 和 `kid=our-llm`。仅允许 `our-llm` 下的 `deepseek-v4.1-flash`、`glm-5.3`、`glm-5.3-flash`。部署时将示例和由 Hub 提供的 `hub-public.pem` 放在同一目录，按 [部署说明](mcp-model-proof.md#协议与部署) 设置路径。重启后加载白名单，SQLite 中的站点开关状态保持不变。
+
 ## 标准 OAuth 客户端
 
 除手动粘贴 Token 外，也支持客户端浏览器登录授权：

@@ -16,6 +16,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -26,7 +27,7 @@ import (
 	"demo-site/backend/internal/repository"
 )
 
-func proofFixture(t *testing.T) (*modelproof.Verifier, *rsa.PrivateKey) {
+func writeProofTestKey(t *testing.T, path string) *rsa.PrivateKey {
 	t.Helper()
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
@@ -36,10 +37,16 @@ func proofFixture(t *testing.T) (*modelproof.Verifier, *rsa.PrivateKey) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "hub.pem"), pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: der}), 0600); err != nil {
+	if err := os.WriteFile(path, pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: der}), 0600); err != nil {
 		t.Fatal(err)
 	}
+	return key
+}
+
+func proofFixture(t *testing.T) (*modelproof.Verifier, *rsa.PrivateKey) {
+	t.Helper()
+	dir := t.TempDir()
+	key := writeProofTestKey(t, filepath.Join(dir, "hub.pem"))
 	path := filepath.Join(dir, "proof.json")
 	if err := os.WriteFile(path, []byte(`{"issuer":"transit-hub","public_keys":{"test":"hub.pem"},"allowed_models":{"provider":["upstream"],"other":["different"]}}`), 0600); err != nil {
 		t.Fatal(err)
@@ -90,6 +97,76 @@ func signProof(t *testing.T, key *rsa.PrivateKey, canonical string, overrides ma
 		t.Fatal(err)
 	}
 	return input + "." + encode(sig)
+}
+
+func TestModelProofIntranetUAT(t *testing.T) {
+	// Exercise the deployable example with an ephemeral test key and isolated SQLite.
+	raw, err := os.ReadFile("../../../deploy/model-proof.intranet-uat.example.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cfg struct {
+		Allowed map[string][]string `json:"allowed_models"`
+		Keys    map[string]string   `json:"public_keys"`
+	}
+	if err := json.Unmarshal(raw, &cfg); err != nil {
+		t.Fatal(err)
+	}
+	const kid = "our-llm"
+	models := []string{"deepseek-v4.1-flash", "glm-5.3", "glm-5.3-flash"}
+	slices.Sort(cfg.Allowed["our-llm"])
+	if len(cfg.Keys) != 1 || cfg.Keys[kid] != "hub-public.pem" ||
+		len(cfg.Allowed) != 1 || !slices.Equal(cfg.Allowed["our-llm"], models) {
+		t.Fatal("unexpected intranet UAT key or model allowlist")
+	}
+	dir := t.TempDir()
+	key := writeProofTestKey(t, filepath.Join(dir, "hub-public.pem"))
+	path := filepath.Join(dir, "config.json")
+	if err := os.WriteFile(path, raw, 0600); err != nil {
+		t.Fatal(err)
+	}
+	h, sessions, _ := setup(t)
+	h.Config.ModelProof, err = modelproof.Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sessions.Store.DB.Exec("UPDATE mcp_model_proof_settings SET enabled=1 WHERE id=1"); err != nil {
+		t.Fatal(err)
+	}
+	check := func(t *testing.T, provider, model, publicModel, want string) {
+		t.Helper()
+		proof := signProof(t, key, "{}", map[string]any{
+			"kid": kid, "provider": provider, "model": model, "public_model": publicModel,
+		})
+		rec := callWithProof(t, h, "2026-07-28", "full", "tools/call", "context_get", map[string]any{}, proof)
+		out := result(t, rec)
+		if want == "" {
+			if out["isError"] == true || out["structuredContent"] == nil {
+				t.Errorf("expected success for %s/%s", provider, model)
+			}
+		} else if out["isError"] != true || !strings.Contains(rec.Body.String(), want) {
+			t.Errorf("expected %s for %s/%s", want, provider, model)
+		}
+	}
+	for _, model := range models {
+		t.Run(model, func(t *testing.T) {
+			check(t, "our-llm", model, "chat-default", "")
+			check(t, "our-llm-exchange", model, model, "model-proof.denied")
+		})
+	}
+	for _, model := range []string{"qwen3.5-9b", "qwen3.8-27b", "hunyuanocr", "qwen3-embedding", "GLM-5.3"} {
+		t.Run(model, func(t *testing.T) {
+			check(t, "our-llm", model, "glm-5.3", "model-proof.denied")
+		})
+	}
+	t.Run("reject previous key ID", func(t *testing.T) {
+		proof := signProof(t, key, "{}", map[string]any{
+			"kid": "intranet-uat-v1", "provider": "our-llm", "model": "glm-5.3",
+		})
+		if _, err := h.Config.ModelProof.Verify(proof, "context_get", []byte("{}"), time.Now()); err != modelproof.ErrInvalid {
+			t.Fatalf("unexpected result for mismatched kid: %v", err)
+		}
+	})
 }
 
 func TestModelProofLivePolicy(t *testing.T) {

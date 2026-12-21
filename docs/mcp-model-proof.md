@@ -17,25 +17,34 @@
 
 服务在进程启动时读取信任文件，修改信任配置后需要重启进程。日常开关只修改 SQLite。切勿把 Hub 签名私钥放入 demo-site。
 
-1. 向 Hub 运维取得 RSA 公钥，至少 2048 位，使用 SPKI PEM 格式（`BEGIN PUBLIC KEY`）。将 `AWCP_MCP_MODEL_PROOF_CONFIG` 指向以下格式的 JSON 文件。`issuer` 示例为 `transit-hub`，部署可自定义，须与 Hub 签发的 `iss` 完全一致。其余值按实际配置填写。
+### 内网 UAT 信任文件
+
+使用 [内网 UAT 配置示例](../deploy/model-proof.intranet-uat.example.json)。示例仅包含签发方、公钥文件名和白名单。实际公钥由内网 Transit Hub 在部署时提供，采用至少 2048 位的 RSA 公钥和 SPKI PEM 格式（`BEGIN PUBLIC KEY`）。
+
+收到 `mcp-trust-our-llm.zip` 后，核对包内 `mcp-trust/config.json` 与下方示例一致，将它和 `mcp-trust/hub-public.pem` 放入仓库根目录的 `data/model-proof/`。本地可在根目录 `.env` 中写入 `export AWCP_MCP_MODEL_PROOF_CONFIG="../data/model-proof/config.json"`，再运行 `source .env && pnpm run dev`。后端从 `backend/` 启动，信任包和本地环境文件均不提交。使用此配置会替换原有信任列表，已有渠道需要保留时应先核对并合并配置。
 
 ```json
 {
   "issuer": "transit-hub",
-  "public_keys": { "test-v1": "hub-public.pem" },
-  "allowed_models": { "example": ["upstream-model-a", "upstream-model-b"] }
+  "public_keys": { "our-llm": "hub-public.pem" },
+  "allowed_models": {
+    "our-llm": ["deepseek-v4.1-flash", "glm-5.3", "glm-5.3-flash"]
+  }
 }
 ```
 
-`public_keys` 按 `kid` 查找，文件相对路径从 JSON 所在目录解析。轮换时先加入新公钥并重启站点，再切换 Hub 签发的 kid，旧证明全部过期后再移除旧公钥。`allowed_models` 以 provider 为键，值为该 provider 允许的实际上游模型名，区分大小写。重试或故障转移后，以受信签名中最终成功路由的 `provider` 和 `model` 精确匹配。按上例，只有 `example` 渠道的这两个上游模型可用，其他渠道的同名模型均拒绝。
+- `issuer` 必须与 Hub 签发的 `iss` 完全一致。`public_keys` 的键对应 JWS 保护头的 `kid`，文件相对路径从 JSON 所在目录解析。内网 UAT 约定 Hub 签发端的 `kid` 和本站的公钥标识均为 `our-llm`。本例中密钥标识与 provider 同名，前者用于选取公钥，后者与上游模型名共同决定是否放行。轮换时先安装新公钥并重启站点，再切换 Hub 签发的 `kid`，旧证明全部过期后再移除旧公钥。
+- 校验开启时，按签名中最终成功路由的 `provider` 和实际 upstream `model` 区分大小写精确匹配。仅允许上述三个组合。即使重试或故障转移到了同名模型，`our-llm-exchange` 也全部拒绝。`our-llm` 下的 `qwen3.5-9b`、`qwen3.8-27b`、`hunyuanocr`、`qwen3-embedding` 等未列出模型均拒绝。
+
+### 协议与部署
 
 通用 v1 不含 `aud`，带任何受众字段的旧证明均拒绝。若存在，`public_model` 必须是已签名的非空字符串，仅供追踪 Hub 公开名。即使它命中白名单，也不能替代缺失或未获允许的 `model`。Platform 的 `modelKey` 只在本地选模型，`modelId` 作为公开名发给 Hub。升级时从本站配置删除 `audience`（未知字段导致信任配置无效），从 Hub 配置删除 `tools`，协调重启并升级 Platform，重新请求证明。旧格式与新格式混用时校验会失败。
 
 证明不绑定站点或用户。若多个站点信任相同签发方、密钥和模型，使用相同工具名和参数，同一证明可能在各站分别使用一次。本站的原子防重放无法防止跨站重放。OAuth 与业务授权仍独立执行。
 
-2. Compose 模板透传信任文件路径。可把配置放在已有数据卷的 `/data/model-proof/config.json`，将公钥放在同一目录，确保容器用户可读。
+1. Compose 模板透传信任文件路径。内网部署时，将示例复制为数据卷中的 `model-proof/config.json`，把 Hub 提供的 `hub-public.pem` 放在同一目录，确保容器用户可读。设置 `AWCP_MCP_MODEL_PROOF_CONFIG=/data/model-proof/config.json`。服务重启后，可通过 `GET /api/v1/settings/mcp-model-proof` 确认 `trustConfigured` 为 `true`。该字段仅说明文件加载成功。
 
-3. 确认调用链能产生并传递有效证明后再开启。未完成签发配置的客户端一旦开启校验，每次调用都会被拒绝。
+2. 确认调用链能产生并传递有效证明后再开启。未完成签发配置的客户端一旦开启校验，每次调用都会被拒绝。
 
 ## 实施记录
 
@@ -46,6 +55,16 @@
 - 证明检查失败返回 MCP `isError: true`，文本内含 `model-proof.required`、`invalid`、`denied`、`replayed`、`unconfigured` 或 `unavailable`（均带 `model-proof.` 前缀）。服务不回显或记录证明。
 
 ## 本地验证与外部联调
+
+### 内网 UAT 白名单验证
+
+在 `backend/` 运行 `GOTOOLCHAIN=local GOPROXY=off go test -mod=readonly -count=1 ./internal/mcpserver -run TestModelProofIntranetUAT -v`。测试读取仓库中的 JSON 示例，使用临时测试密钥和隔离的 SQLite，不需要连接运行站点。
+
+本地验证通过。三个允许组合均成功调用 `context_get`。切换至 `our-llm-exchange` 的三个同名组合、四个指定排除模型及大小写不符的上游名均返回 `model-proof.denied`，即使 `public_model` 命中白名单也无法放行。使用旧 `kid` 的证明验签失败。`modelproof`、`mcpserver` 两个包均通过竞态测试及 `go vet`。
+
+另外使用收到的信任包和独立临时 SQLite 验证了实际配置加载，设置接口返回 `trustConfigured=true`。未使用真实 Hub 签发的证明进行端到端调用。
+
+### 既有通用协议验证
 
 2026-12-14 在本地临时 SQLite 和临时 RSA 测试密钥上完成以下验证。
 

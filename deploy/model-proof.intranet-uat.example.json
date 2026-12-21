@@ -1,0 +1,7 @@
+{
+  "issuer": "transit-hub",
+  "public_keys": { "our-llm": "hub-public.pem" },
+  "allowed_models": {
+    "our-llm": ["deepseek-v4.1-flash", "glm-5.3", "glm-5.3-flash"]
+  }
+}
